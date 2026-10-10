@@ -30,6 +30,11 @@ if (Test-Path "$scriptDir\src\main\java") {
 Set-Location $moduleRoot
 
 # 1. Library and Native Paths Setup
+$coreModuleRoot = Join-Path $repoRoot "rfid-core"
+$coreSrcDir = Join-Path $coreModuleRoot "src\main\java"
+$coreClassesDir = Join-Path $coreModuleRoot "target\classes"
+$coreJar = Join-Path $coreModuleRoot "target\rfid-core-2.0.0-SNAPSHOT.jar"
+
 $libDir = if (Test-Path "$moduleRoot\lib") { "$moduleRoot\lib" } else { "$repoRoot\lib" }
 $nativeDir = Join-Path $libDir "native\x64"
 if (Test-Path $nativeDir) {
@@ -61,18 +66,22 @@ if ($needsDependencies) {
 # 3. Compilation
 $classesDir = Join-Path $moduleRoot "target\classes"
 $mainClass = Join-Path $classesDir "org\objectspace\rfid\library\inventory\Inventory.class"
-$classpath = "$classesDir;$libDir\*;$extDir\*"
-$buildClasspath = "$libDir\*;$extDir\*"
+$classpath = "$classesDir;$coreClassesDir;$coreJar;$libDir\*;$extDir\*"
+$buildClasspath = "$coreClassesDir;$coreJar;$libDir\*;$extDir\*"
 
 $javaCmd = if ($env:JAVA_HOME -and (Test-Path "$env:JAVA_HOME\bin\java.exe")) { "$env:JAVA_HOME\bin\java.exe" } else { "java" }
 $javacCmd = if ($env:JAVA_HOME -and (Test-Path "$env:JAVA_HOME\bin\javac.exe")) { "$env:JAVA_HOME\bin\javac.exe" } else { "javac" }
 
 $srcDir = Join-Path $moduleRoot "src\main\java"
 $resourcesDir = Join-Path $moduleRoot "src\main\resources"
+$coreResourcesDir = Join-Path $coreModuleRoot "src\main\resources"
 
 $shouldRebuild = $Rebuild -or (-not (Test-Path $mainClass))
 if (-not $shouldRebuild) {
-    $latestSource = Get-ChildItem -Recurse -Path "$srcDir\*.java" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+    $allSources = @()
+    if (Test-Path $srcDir) { $allSources += Get-ChildItem -Recurse -Path "$srcDir\*.java" }
+    if (Test-Path $coreSrcDir) { $allSources += Get-ChildItem -Recurse -Path "$coreSrcDir\*.java" }
+    $latestSource = $allSources | Sort-Object LastWriteTime -Descending | Select-Object -First 1
     $mainClassItem = Get-Item $mainClass -ErrorAction SilentlyContinue
     if ($latestSource -and $mainClassItem -and ($latestSource.LastWriteTime -gt $mainClassItem.LastWriteTime)) {
         $shouldRebuild = $true
@@ -86,8 +95,15 @@ if ($shouldRebuild) {
     }
     New-Item -ItemType Directory -Force -Path $classesDir | Out-Null
     
-    $javaSources = (Get-ChildItem -Recurse -Path "$srcDir\*.java").FullName
-    if ($javaSources) {
+    $javaSources = @()
+    if (Test-Path $coreSrcDir) {
+        $javaSources += (Get-ChildItem -Recurse -Path "$coreSrcDir\*.java").FullName
+    }
+    if (Test-Path $srcDir) {
+        $javaSources += (Get-ChildItem -Recurse -Path "$srcDir\*.java").FullName
+    }
+
+    if ($javaSources.Count -gt 0) {
         & $javacCmd --release 25 -encoding UTF-8 -cp $buildClasspath -d $classesDir $javaSources
         if ($LASTEXITCODE -ne 0) {
             Write-Host "Java-Kompilierung fehlgeschlagen mit Exit-Code $LASTEXITCODE." -ForegroundColor Red
@@ -98,9 +114,12 @@ if ($shouldRebuild) {
             exit $LASTEXITCODE
         }
     } else {
-        Write-Warning "Keine Java-Quelldateien in '$srcDir' gefunden."
+        Write-Warning "Keine Java-Quelldateien gefunden."
     }
 
+    if (Test-Path $coreResourcesDir) {
+        Copy-Item -Recurse -Force -Path "$coreResourcesDir\*" -Destination $classesDir
+    }
     if (Test-Path $resourcesDir) {
         Copy-Item -Recurse -Force -Path "$resourcesDir\*" -Destination $classesDir
     }

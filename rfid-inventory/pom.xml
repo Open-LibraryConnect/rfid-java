@@ -16,6 +16,13 @@
     <description>Modernized Library RFID Inventory Tool supporting FEIG SDK Gen3 and ISO 28560 / Finnish Data Model</description>
 
     <dependencies>
+        <!-- RFID Core Module -->
+        <dependency>
+            <groupId>org.objectspace</groupId>
+            <artifactId>rfid-core</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
         <!-- FEIG SDK Gen3 Java 7.1.0 -->
         <dependency>
             <groupId>de.feig</groupId>
