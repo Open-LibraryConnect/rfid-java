@@ -2,6 +2,8 @@
 
 **Library RFID Tools** is a modernized Java-based multi-module software suite and hardware integration toolkit for library RFID management, ISO 15693 tag processing, FEIG electronic RFID reader control, and automated dynamic X.509 certificate management (MiniVault mTLS).
 
+The core application of this suite is **RFID Headless** (`rfid-headless`), an autonomous background daemon that utilizes the **`rfid-core`** and **`wsbrokerclient`** libraries to interface with FEIG RFID hardware and connect directly to the **Open-LibraryConnect** WebSocket channel for real-time event streaming and remote device interaction.
+
 The system implements the **ISO 28560-2** library RFID standard ("Finnish Data Model") and integrates with the **FEIG SDK Gen3 (v7.1.0)** for high-throughput scanning, hardware diagnostic monitoring, and firmware configuration management.
 
 ---
@@ -18,50 +20,55 @@ The system implements the **ISO 28560-2** library RFID standard ("Finnish Data M
 
 ```mermaid
 graph TD
+    subgraph Hardware["RFID Reader Hardware"]
+        Reader["FEIG Electronic RFID Reader<br/>(MR102 / LR1002 / PRH102)"]
+        Tag["ISO 15693 Tags (NXP I-Code SLIX)"]
+        Tag -->|HF 13.56 MHz| Reader
+    end
+
+    subgraph CoreLib["Hardware & Decoder Library (`rfid-core`)"]
+        FeigCore["FEIG SDK Gen3 Adapter<br/>(fedm-java-api 7.1.0)"]
+        FDM["FinnishDataModel<br/>(ISO 28560-2 Decoder)"]
+        TSP["TagScanProcessor<br/>• Time-Based Debounce Cache"]
+        WSD["WebserviceDispatcher<br/>• HMAC-SHA256 JWT Generator"]
+        
+        Reader --> FeigCore
+        FeigCore -->|Raw Tag Blocks| TSP
+        TSP -->|Raw Bytes| FDM
+    end
+
     subgraph PKI["PKI & Zero-Downtime TLS (`certmanager`)"]
         MV["MiniVault PKI Service"]
         CM["CertManager & MiniVaultLoader<br/>• DynamicKeyManager (mTLS)<br/>• DynamicTrustManager (CA Sync)<br/>• DynamicSSLContext"]
         MV -->|Token & Cert Rotation| CM
     end
 
-    subgraph Core["Shared Foundation (`rfid-core`)"]
-        FeigCore["FEIG SDK Gen3 Adapter<br/>(fedm-java-api 7.1.0)"]
-        FDM["FinnishDataModel<br/>(ISO 28560-2 Decoder)"]
-        TSP["TagScanProcessor<br/>• Time-Based Debounce Cache"]
-        WSD["WebserviceDispatcher<br/>• HMAC-SHA256 JWT Generator<br/>• UrlBuilder Template Engine"]
-        
-        FeigCore -->|Raw Tag Blocks| TSP
-        TSP -->|Raw Bytes| FDM
-        FDM --> WSD
-        CM -.->|Dynamic TLS Config| WSD
+    subgraph WsClient["WebSocket Client Library (`wsbrokerclient`)"]
+        WSB["WSBroker Client<br/>• Reconnect & Event Router<br/>• NTP Time Sync<br/>• Dynamic mTLS Client"]
+        CM -.->|Dynamic TLS Config| WSB
     end
 
-    subgraph DesktopApp["Desktop Application (`rfid-inventory`)"]
-        UI["Dual GUI (FlatLaf Swing / SWT)<br/>• KPI Cards & Live Table<br/>• Hex Tag Inspector<br/>• MR102 Host-Mode Config"]
-        Installer["Windows jpackage & Inno Setup 6"]
+    subgraph CoreApp["Core Application (`rfid-headless`)"]
+        Daemon["HeadlessReader Daemon Engine<br/>(Windows / Linux / Raspi aarch64)<br/>• Continuous Scan Loop<br/>• Active Tag Presence Cache<br/>• Device Metadata & Actions"]
+        TSP --> Daemon
+        FDM --> Daemon
+        Daemon --> WSB
+    end
+
+    subgraph DesktopApp["Desktop Companion Tool (`rfid-inventory`)"]
+        UI["Dual GUI (FlatLaf Swing / SWT)<br/>• KPI Cards & Live Table<br/>• Hex Tag Inspector"]
         TSP --> UI
     end
 
-    subgraph EmbeddedDaemon["Embedded Daemon (`rfid-headless`)"]
-        Daemon["HeadlessReader Service<br/>(Linux aarch64 / systemd)"]
-        NativeArm["lib/native/aarch64/*.so"]
-        TSP --> Daemon
-        NativeArm --> FeigCore
-    end
-
-    subgraph Hardware["RFID Reader Hardware"]
-        Reader["FEIG Electronic RFID Reader<br/>(MR102 / LR1002 / PRH102)"]
-        Tag["ISO 15693 Tags (NXP I-Code SLIX)"]
-        Tag -->|HF 13.56 MHz| Reader
-        Reader --> FeigCore
-    end
-
-    subgraph Endpoints["Backend Services"]
+    subgraph RemoteEndpoints["Remote Infrastructure & Cloud Services"]
+        OLC["Open-LibraryConnect<br/>(WSBroker WebSocket Channel)"]
         ILS["Library ILS / Webservice API"]
         MySQL["MySQL Database"]
+        
+        WSB <-->|Bidirectional WebSocket / mTLS| OLC
         WSD -->|HTTP POST with JWT| ILS
-        UI -->|JDBC Export| MySQL
-        Daemon -->|JDBC Export| MySQL
+        Daemon -.->|Optional JDBC Export| MySQL
+        UI -.->|Optional JDBC Export| MySQL
     end
 ```
 
@@ -84,51 +91,50 @@ Library-RFID-Tools/
 ├── FEIG.ID.SDK.Gen3.Java-v7.1.0/            # Upstream FEIG Java Gen3 SDK distribution
 ├── FEIG.ID.SDK.Gen3.Raspi.aarch64-v7.1.0/   # FEIG Raspberry Pi aarch64 SDK distribution
 ├── ID_ISC.SDK.Java.Win-V5.6.3/              # Legacy FEIG SDK reference
-├── certmanager/                             # Dynamic TLS Certificate Manager & MiniVault PKI Client
-├── wsbrokerclient/                          # WebSocket, REST & NTP Client with dynamic mTLS for WSBroker
-├── rfid-core/                               # Shared Core Module (Hardware drivers, ISO 28560, DB, Webservice)
-├── rfid-inventory/                          # Desktop RFID Inventory Scanning Application (Swing/FlatLaf & SWT)
-└── rfid-headless/                           # Headless Continuous RFID Daemon for Raspberry Pi (aarch64)
+│
+├── rfid-headless/                           # [CORE APPLICATION] Continuous Headless Daemon (Open-LibraryConnect WebSocket)
+├── rfid-core/                               # [LIBRARY] Shared Core Module (FEIG drivers, ISO 28560, scanning & debouncing)
+├── wsbrokerclient/                          # [LIBRARY] WebSocket Client with dynamic mTLS for Open-LibraryConnect / WSBroker
+├── certmanager/                             # [LIBRARY] Dynamic TLS Certificate Manager & MiniVault PKI Client
+└── rfid-inventory/                          # [DESKTOP TOOL] Desktop Inventory Scanning Application (Swing/FlatLaf & SWT)
 ```
 
 ---
 
 ## Modules
 
-### 1. [Certificate Manager](certmanager/readme.md) (`certmanager`)
-Automated dynamic certificate management, token lifecycle management, and zero-downtime hot-reloading for client and server certificates in Java:
-* **MiniVault PKI Integration**: Automatic token renewal (`/auth/token/get`, `/auth/token/create`), certificate issuance (`/cert/create`), and CA synchronization (`/cert/ca/pem`).
-* **Dynamic JSSE Components**: Custom `DynamicKeyManager`, `DynamicTrustManager`, and `DynamicSSLContext` enabling certificate rotation without restarting the JVM or re-creating network clients.
-* **Pluggable Backends**: MiniVault PKI, local file polling (`FILE`), environment variables (`ENV`), and in-memory self-signed generation (`DEV`).
+### 1. [RFID Headless](rfid-headless/README.md) (`rfid-headless`) — **Core Application**
+The primary core application of the suite: an autonomous, lightweight background daemon for Windows (x64), Linux (x64), and Raspberry Pi 4 / 5 (Linux `aarch64`):
+* **Open-LibraryConnect Integration**: Connects directly to the **Open-LibraryConnect** WebSocket channel via `wsbrokerclient` for real-time bidirectional event dispatching (`rfid:tag_read`, `rfid:heartbeat`, etc.) and remote action processing.
+* **Hardware & Data Processing**: Leverages `rfid-core` to discover FEIG readers, manage ISO 15693 tag reading/writing, and decode ISO 28560-2 Finnish Data Model payloads.
+* **Autonomous Scanning**: Runs without GUI dependencies as a CLI tool or managed `systemd` background service with automatic hardware discovery, continuous scanning, and auto-reconnect.
+* **Intelligent Caching**: Time-based debounce cache to suppress tag repeat bursts, combined with an Active Tag Presence Cache for inbound remote write routing.
 
-### 2. [WSBroker Client](wsbrokerclient/readme.md) (`wsbrokerclient`)
-Asynchronous WebSocket, REST, and NTP client library for WSBroker event routing with zero-downtime dynamic mTLS:
-* **WebSocket Pub/Sub & Remote Actions**: Thread-safe event routing, auto-reconnect with exponential backoff, automated ping/pong heartbeats, and typed payload handling.
-* **Dynamic mTLS via `certmanager`**: Seamless integration with `CertLoader` for automatic client certificate rotation and CA trust updates.
-* **NTP over WebSocket Time Sync**: RFC 5905 48-byte NTP synchronization over WebSocket with clock offset and round-trip latency calculations.
-* **REST Management API**: Dispatches events to channels and manages remote subscribers via HTTP REST endpoints.
-* **Native GUI Demo (`WSChat`)**: Complete desktop GUI client demo application with FlatLaf modern UI, dark/light theme, KPI metrics cards, dynamic channel joining, and live event console matching `wschat.xml`.
-
-### 3. [RFID Core](rfid-core/readme.md) (`rfid-core`)
-The headless foundation module shared by desktop and embedded applications:
+### 2. [RFID Core](rfid-core/readme.md) (`rfid-core`) — **Library**
+The foundational library shared across applications:
 * **FEIG Reader Integration**: `FeigRFID`, `ISO15693Feig`, `ISO15693ReaderFactory` wrapping FEIG SDK Gen3 APIs.
 * **Data Model**: ISO 28560 / Finnish Data Model encoding/decoding (`FinnishDataModel`, `FinnishDataModelOptionalBlock`).
 * **Processing & Dispatching**: `TagScanProcessor`, `WebserviceDispatcher`, HMAC-SHA256 `JwtGenerator`, and dynamic `UrlBuilder`.
 
-### 4. [RFID Inventory](rfid-inventory/readme.md) (`rfid-inventory`)
-Desktop inventory scanning tool for ISO 15693 RFID tags.
+### 3. [WSBroker Client](wsbrokerclient/readme.md) (`wsbrokerclient`) — **Library**
+Asynchronous WebSocket, REST, and NTP client library used to connect to the **Open-LibraryConnect** WebSocket channel and WSBroker infrastructure:
+* **WebSocket Pub/Sub & Remote Actions**: Thread-safe event routing, auto-reconnect with exponential backoff, automated ping/pong heartbeats, and typed payload handling.
+* **Dynamic mTLS via `certmanager`**: Seamless integration with `CertLoader` for automatic client certificate rotation and CA trust updates.
+* **NTP over WebSocket Time Sync**: RFC 5905 48-byte NTP synchronization over WebSocket with clock offset and round-trip latency calculations.
+* **Native GUI Demo (`WSChat`)**: Complete desktop GUI client demo application with FlatLaf modern UI for channel testing and event inspection.
+
+### 4. [Certificate Manager](certmanager/readme.md) (`certmanager`) — **Library**
+Automated dynamic certificate management, token lifecycle management, and zero-downtime hot-reloading for client and server certificates in Java:
+* **MiniVault PKI Integration**: Automatic token renewal (`/auth/token/get`, `/auth/token/create`), certificate issuance (`/cert/create`), and CA synchronization (`/cert/ca/pem`).
+* **Dynamic JSSE Components**: Custom `DynamicKeyManager`, `DynamicTrustManager`, and `DynamicSSLContext` enabling certificate rotation without JVM restarts.
+* **Pluggable Backends**: MiniVault PKI, local file polling (`FILE`), environment variables (`ENV`), and in-memory self-signed generation (`DEV`).
+
+### 5. [RFID Inventory](rfid-inventory/readme.md) (`rfid-inventory`) — **Desktop Application**
+Desktop inventory scanning tool for ISO 15693 RFID tags:
 * **Dual UI**: Modern Swing / FlatLaf interface with Dark/Light theme support, live search, KPI metrics cards, tag inspector, and hex dump analysis, or classic SWT native UI.
 * **Data Logging**: Real-time export to SQL databases (MySQL/MariaDB) or RESTful webservices with HMAC-SHA256 JWT authorization, plus CSV export.
 * **Hardware & Firmware Management**: Built-in scripts to backup and restore full EEPROM/RAM hardware parameter sets on FEIG readers (`backup-firmware.ps1`, `restore-firmware.ps1`).
 * **Packaging**: Self-contained Windows runtime packaging (`jpackage`) and Inno Setup installer generator (`build-installer.ps1`).
-
-### 5. [RFID Headless](rfid-headless/README.md) (`rfid-headless`)
-Lightweight, headless daemon for Windows (x64), Linux (x64), and Raspberry Pi 4 / 5 (Linux aarch64):
-* **Cross-Platform Support**: Native build distributions and run scripts for Windows, Linux, and Raspberry Pi.
-* **Targeted FEIG SDKs**: Uses `FEIG.ID.SDK.Gen3.Java-v7.1.0` for Windows & Linux and `FEIG.ID.SDK.Gen3.Raspi.aarch64-v7.1.0` for Raspberry Pi.
-* **No UI Required**: Runs fully automated as a CLI tool or background systemd service without GUI dependencies.
-* **Immediate Autonomous Scanning**: Automatically discovers connected FEIG USB readers, initiates scanning immediately upon startup, and auto-reconnects on hardware disconnections.
-* **Time-Based Debounce**: Built-in configurable cooldown (default: 3000 ms) to suppress repetitive events while tags linger in the antenna field.
 
 ---
 
@@ -200,25 +206,7 @@ java -cp "rfid-inventory\target\classes;rfid-inventory\target\test-classes;lib\*
 
 ---
 
-## Quick Start: RFID Inventory (Desktop)
-
-To start the RFID Inventory application directly from the source repository:
-
-```powershell
-cd rfid-inventory
-.\run-inventory.ps1
-```
-
-To build a standalone Windows setup installer:
-
-```powershell
-cd rfid-inventory
-.\build-installer.ps1 -AppVersion "1.0.6"
-```
-
----
-
-## Quick Start: RFID Headless (Windows / Linux / Raspberry Pi)
+## Quick Start: RFID Headless (Core Daemon)
 
 ### Building Distribution Packages
 
@@ -264,4 +252,22 @@ sudo cp rfid-headless.service /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable rfid-headless.service
 sudo systemctl start rfid-headless.service
+```
+
+---
+
+## Quick Start: RFID Inventory (Desktop)
+
+To start the RFID Inventory application directly from the source repository:
+
+```powershell
+cd rfid-inventory
+.\run-inventory.ps1
+```
+
+To build a standalone Windows setup installer:
+
+```powershell
+cd rfid-inventory
+.\build-installer.ps1 -AppVersion "1.0.6"
 ```
