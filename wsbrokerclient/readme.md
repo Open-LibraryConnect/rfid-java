@@ -308,7 +308,7 @@ public class RestClientExample {
 String clientJson = """
 {
     "endpoint": "wss://broker.example.com:8443/ws",
-    "client_name": "rfid-inventory-node",
+    "client_name": "rfid-headless-node",
     "subprotocols": ["v1.wsbroker.ub.unibas.ch"],
     "ping_interval": "15s",
     "reconnect_initial_delay": "1s",
@@ -358,53 +358,3 @@ try (WSBrokerClient client = WSBroker.createClient(config)) {
     - `RESTClient`: WSBroker REST management client using `HttpClient`.
     - `PublishRequest`, `PublishResponse`, `ChannelInfo`: Data transfer objects.
 
----
-
-## Native GUI Demo Application (`wsbroker-demo`)
-
-An interactive native desktop GUI chat application (`org.objectspace.wsbrokerclient.demo.wschat.WSChat`) based on **FlatLaf Swing** is provided in the **`wsbroker-demo`** module.
-
-### Features of the Native GUI
-- **FlatLaf Modern Design System**: Responsive layout with automatic Windows / OS Dark Mode detection and live runtime theme switching.
-- **KPI Metrics Cards**: Real-time status cards displaying connection state, active channel, message counters, and subscribed channels.
-- **Dynamic Channel Management**: Seamlessly switch active channels and dynamically subscribe to new channels (`#all`, `#intern`, etc.) at runtime.
-- **Live Search & Filter**: Real-time message filtering by keyword or sender.
-- **Live Event Log & Security Inspector**: Real-time console displaying raw WebSocket frames, NTP latency measurements, and dynamic mTLS certificate metadata from `certloader`.
-- **Configuration**: Configured via XML or TOML.
-
-```mermaid
-graph LR
-    subgraph WSChatApp["WSChat Native Desktop App (wsbroker-demo)"]
-        GUI["WSChatModernFrame<br/>(FlatLaf Swing UI)"]
-        STORE["MessageStore<br/>(Observable In-Memory Store)"]
-        CTRL["WSChatClient<br/>(Controller & Lifecycle Hooks)"]
-        
-        GUI <-->|User Actions / Display| STORE
-        GUI -->|Send / Join / NTP| CTRL
-        CTRL -->|Incoming Events| STORE
-    end
-    
-    subgraph CoreLib["wsbrokerclient & certloader"]
-        WSClient["WSBrokerClient"]
-        CM["CertManager<br/>(MiniVault / Dev mTLS)"]
-        
-        CTRL --> WSClient
-        CM -.->|Dynamic SSLContext| WSClient
-    end
-    
-    subgraph BrokerServer["WSBroker Server"]
-        Broker["WSBroker (wss://localhost:8765/ws/test01/rw)"]
-    end
-    
-    WSClient <==>|mTLS WebSocket Connection| Broker
-```
-
-### Launching the Native GUI Demo
-```powershell
-# Launch via repository root script:
-.\run-wschat.ps1
-
-# Or run from wsbroker-demo module:
-cd wsbroker-demo
-.\run-wschat.ps1
-```

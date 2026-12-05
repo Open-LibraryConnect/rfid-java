@@ -872,15 +872,6 @@ public class HeadlessConfigHelperTest {
             assertEquals(4, config.getInt("tagfeatures.tag(1).blocksize"));
             assertEquals(896, config.getInt("tagfeatures.tag(1).usermemory"));
             assertEquals(32, config.getInt("tagfeatures.tag(1).blocks"));
-
-            // Test GUI / inventory window properties
-            assertEquals("modern", config.getString("inventory.ui"));
-            assertEquals("system", config.getString("inventory.theme"));
-            assertEquals("system", config.getString("gui.theme"));
-            assertEquals(1150, config.getInt("inventory.window.width"));
-            assertEquals(700, config.getInt("inventory.window.height"));
-            assertEquals(1150, config.getInt("gui.window.width"));
-            assertEquals(700, config.getInt("gui.window.height"));
         }
     }
 }

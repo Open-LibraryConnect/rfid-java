@@ -55,11 +55,6 @@ graph TD
         Daemon --> WSB
     end
 
-    subgraph DesktopApp["Desktop Companion Tool (`rfid-inventory`)"]
-        UI["Dual GUI (FlatLaf Swing / SWT)<br/>• KPI Cards & Live Table<br/>• Hex Tag Inspector"]
-        TSP --> UI
-    end
-
     subgraph RemoteEndpoints["Remote Infrastructure & Cloud Services"]
         OLC["Open-LibraryConnect<br/>(WSBroker WebSocket Channel)"]
         ILS["Library ILS / Webservice API"]
@@ -68,7 +63,6 @@ graph TD
         WSB <-->|Bidirectional WebSocket / mTLS| OLC
         WSD -->|HTTP POST with JWT| ILS
         Daemon -.->|Optional JDBC Export| MySQL
-        UI -.->|Optional JDBC Export| MySQL
     end
 ```
 
@@ -83,7 +77,6 @@ Library-RFID-Tools/
 ├── mvnw / mvnw.cmd                          # Maven Wrapper scripts
 ├── build-rfid-headless-dist.ps1             # Headless distribution build script
 ├── run-rfid-headless.ps1 / .sh              # Headless application launcher scripts
-├── run-wschat.ps1                           # WSBroker chat demo launcher script
 ├── scripts/                                 # Maintenance and SDK installation scripts
 │   ├── install-feig-sdk.ps1                 # PowerShell script to install/deploy FEIG SDK artifacts
 │   └── install-feig-sdk.sh                  # Shell script to install FEIG SDK artifacts
@@ -91,10 +84,8 @@ Library-RFID-Tools/
 ├── rfid-headless/                           # [CORE APPLICATION] Continuous Headless Daemon (Open-LibraryConnect WebSocket)
 ├── rfid-core/                               # [LIBRARY] Shared Core Module (FEIG drivers, ISO 28560, scanning & debouncing)
 ├── wsbrokerclient/                          # [LIBRARY] WebSocket Client with dynamic mTLS for Open-LibraryConnect / WSBroker
-├── wsbroker-demo/                           # [DEMO APPLICATION] Interactive Swing/FlatLaf GUI chat demo for WSBroker
 ├── certloader/                              # [LIBRARY] Dynamic TLS certificate loading
-├── minivaultclient/                         # [LIBRARY] MiniVault PKI client
-└── rfid-inventory/                          # [DESKTOP TOOL] Desktop Inventory Scanning Application (Swing/FlatLaf & SWT)
+└── minivaultclient/                         # [LIBRARY] MiniVault PKI client
 ```
 
 ---
@@ -119,23 +110,13 @@ Asynchronous WebSocket, REST, and NTP client library used to connect to the **Op
 * **WebSocket Pub/Sub & Remote Actions**: Thread-safe event routing, auto-reconnect with exponential backoff, automated ping/pong heartbeats, and typed payload handling.
 * **Dynamic mTLS via `certloader`**: Seamless integration with `CertLoader` for automatic client certificate rotation and CA trust updates.
 * **NTP over WebSocket Time Sync**: RFC 5905 48-byte NTP synchronization over WebSocket with clock offset and round-trip latency calculations.
-* **Pure Library Footprint**: Free of GUI/FlatLaf frameworks and database drivers for zero-overhead embedding in microservices and background daemons.
+* **Pure Library Footprint**: Free of GUI frameworks and database drivers for zero-overhead embedding in microservices and background daemons.
 
-### 4. [WSBroker Demo](wsbroker-demo/README.md) (`wsbroker-demo`) — **Demo Application**
-Interactive desktop GUI client demo application with FlatLaf modern UI for testing WSBroker channels, message exchanges, and live event monitoring.
-
-### 5. Certificate Loader (`certloader`) and MiniVault Client (`minivaultclient`) — **Libraries**
+### 4. Certificate Loader (`certloader`) and MiniVault Client (`minivaultclient`) — **Libraries**
 Automated dynamic certificate management, token lifecycle management, and zero-downtime hot-reloading for client and server certificates in Java:
 * **MiniVault PKI Integration**: Automatic token renewal (`/auth/token/get`, `/auth/token/create`), certificate issuance (`/cert/create`), and CA synchronization (`/cert/ca/pem`).
 * **Dynamic JSSE Components**: Custom `DynamicKeyManager`, `DynamicTrustManager`, and `DynamicSSLContext` enabling certificate rotation without JVM restarts.
 * **Pluggable Backends**: MiniVault PKI, local file polling (`FILE`), environment variables (`ENV`), and in-memory self-signed generation (`DEV`).
-
-### 6. [RFID Inventory](rfid-inventory/readme.md) (`rfid-inventory`) — **Desktop Application**
-Desktop inventory scanning tool for ISO 15693 RFID tags:
-* **Dual UI**: Modern Swing / FlatLaf interface with Dark/Light theme support, live search, KPI metrics cards, tag inspector, and hex dump analysis, or classic SWT native UI.
-* **Data Logging**: Real-time export to SQL databases (MySQL/MariaDB) or RESTful webservices with HMAC-SHA256 JWT authorization, plus CSV export.
-* **Hardware & Firmware Management**: Built-in scripts to backup and restore full EEPROM/RAM hardware parameter sets on FEIG readers (`backup-firmware.ps1`, `restore-firmware.ps1`).
-* **Packaging**: Self-contained Windows runtime packaging (`jpackage`) and Inno Setup installer generator (`build-installer.ps1`).
 
 ---
 
@@ -144,9 +125,6 @@ Desktop inventory scanning tool for ISO 15693 RFID tags:
 * **Language & Runtime**: Java 25 (LTS compatibility with `--release 25`)
 * **Cryptography & PKI**: BouncyCastle (bcprov 1.79, bcpkix 1.79) & Jackson (2.18.2)
 * **RFID Hardware SDK**: FEIG SDK Gen3 for Java (v7.1.0) with x64 & aarch64 native driver binaries
-* **UI Frameworks**:
-  * [FlatLaf 3.5.4](https://www.formdev.com/flatlaf/) for modern responsive Swing GUI
-  * Eclipse SWT (Standard Widget Toolkit, Windows x64) for classic interface
 * **Configuration & Utilities**: Apache Commons (Configuration2 2.10.1, Collections4 4.4, Lang3 3.17.0)
 * **Logging**: SLF4J 2.0.16 & Logback 1.5.12
 * **Database Driver**: MySQL Connector/J 8.4.0 LTS

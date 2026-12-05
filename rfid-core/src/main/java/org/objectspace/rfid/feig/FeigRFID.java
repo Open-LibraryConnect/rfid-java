@@ -904,10 +904,6 @@ public class FeigRFID {
 		if (localFile.exists() && localFile.isFile()) {
 			return localFile;
 		}
-		File subFile = new File("rfid-inventory", "reader_host_mode_config.xml");
-		if (subFile.exists() && subFile.isFile()) {
-			return subFile;
-		}
 		File headlessSubFile = new File("rfid-headless", "reader_host_mode_config.xml");
 		if (headlessSubFile.exists() && headlessSubFile.isFile()) {
 			return headlessSubFile;
@@ -943,10 +939,6 @@ public class FeigRFID {
 		File localFile = new File("reader_buffered_mode_config.xml");
 		if (localFile.exists() && localFile.isFile()) {
 			return localFile;
-		}
-		File inventoryFile = new File("rfid-inventory", "reader_buffered_mode_config.xml");
-		if (inventoryFile.exists() && inventoryFile.isFile()) {
-			return inventoryFile;
 		}
 		File coreResourceFile = new File("rfid-core/src/main/resources", "reader_buffered_mode_config.xml");
 		if (coreResourceFile.exists() && coreResourceFile.isFile()) {

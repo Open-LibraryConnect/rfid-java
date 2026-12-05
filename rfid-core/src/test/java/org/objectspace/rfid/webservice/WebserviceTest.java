@@ -487,7 +487,6 @@ public class WebserviceTest {
     public void testInventoryXmlFilesConfiguration() throws Exception {
         java.io.File[] configFiles = new java.io.File[] {
                 new java.io.File("rfid-headless/inventory.xml"),
-                new java.io.File("rfid-inventory/inventory.xml"),
                 new java.io.File("inventory.xml")
         };
 

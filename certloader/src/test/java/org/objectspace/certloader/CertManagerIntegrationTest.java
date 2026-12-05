@@ -34,12 +34,12 @@ public class CertManagerIntegrationTest {
         File[] candidates = new File[]{
                 new File("inventory.toml"),
                 new File("../inventory.toml"),
-                new File("rfid-inventory/inventory.toml"),
-                new File("../rfid-inventory/inventory.toml"),
+                new File("rfid-headless/inventory.toml"),
+                new File("../rfid-headless/inventory.toml"),
                 new File("inventory.xml"),
                 new File("../inventory.xml"),
-                new File("rfid-inventory/inventory.xml"),
-                new File("../rfid-inventory/inventory.xml")
+                new File("rfid-headless/inventory.xml"),
+                new File("../rfid-headless/inventory.xml")
         };
         for (File candidate : candidates) {
             if (candidate.exists() && candidate.isFile()) {

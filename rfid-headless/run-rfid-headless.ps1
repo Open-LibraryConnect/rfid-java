@@ -111,7 +111,7 @@ New-Item -ItemType Directory -Force -Path $extDir | Out-Null
 
 $m2Repo = Join-Path $HOME ".m2\repository"
 if (Test-Path $m2Repo) {
-    $patterns = @('commons-*', 'slf4j-*', 'logback-*', 'mysql-*', 'flatlaf*', 'jackson-*', 'bcprov-*', 'bcpkix-*', 'bcutil-*')
+    $patterns = @('commons-*', 'slf4j-*', 'logback-*', 'mysql-*', 'jackson-*', 'bcprov-*', 'bcpkix-*', 'bcutil-*')
     $matchedJars = Get-ChildItem -Recurse -Path "$m2Repo\*.jar" -ErrorAction SilentlyContinue | Where-Object {
         $name = $_.Name
         $name -notmatch '-sources.jar' -and ($patterns | Where-Object { $name -like $_ })

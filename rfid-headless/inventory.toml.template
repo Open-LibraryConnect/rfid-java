@@ -70,24 +70,3 @@ blocksize = 4
 usermemory = 896
 blocks = 32
 
-# Configuration for the Inventory application (FlatLaf Swing / SWT)
-[inventory]
-ui = "modern"                  # Selection of user interface: "modern" (FlatLaf Swing) or "swt" (Classic SWT)
-theme = "system"              # Theme for modern UI: "system" (default), "dark", or "light"
-sleep = 300                   # Scan cycle interval in milliseconds
-
-[inventory.window]
-posx = 100
-posy = 100
-width = 1150
-height = 700
-
-# Configuration for the modern Inventory Swing FlatLaf GUI (alias)
-[gui]
-theme = "system"              # "system", "dark", or "light"
-
-[gui.window]
-posx = 100
-posy = 100
-width = 1150
-height = 700

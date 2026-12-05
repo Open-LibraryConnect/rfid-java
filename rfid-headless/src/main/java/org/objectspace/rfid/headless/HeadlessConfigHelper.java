@@ -58,9 +58,7 @@ public class HeadlessConfigHelper {
 					"../inventory.toml",
 					"../inventory.xml",
 					"rfid-headless/inventory.toml",
-					"rfid-headless/inventory.xml",
-					"rfid-inventory/inventory.toml",
-					"rfid-inventory/inventory.xml"
+					"rfid-headless/inventory.xml"
 			};
 			for (String candidate : candidateNames) {
 				File f = new File(candidate);
