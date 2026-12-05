@@ -1,11 +1,10 @@
 # ==============================================================================
 # Library RFID Tools - RFID Headless Configuration Template (TOML)
-# Compatible with Go cloud/certloader/v2 and barcode-headless configuration model
 # ==============================================================================
 
 name = "mediathek:rfidreader:01"
-wsbroker = "https://websocket-broker.k8s-tls.ub.unibas.ch"
-channels = ["mediathek01", "rfid"]
+wsbroker = "https://wsbroker.grpc-system.k8s.ub.unibas.ch"
+channels = ["rfid", "all", "intern"]
 
 # Global scanning defaults
 numblocks = 12
@@ -18,22 +17,23 @@ type = "minivault"
 
 [clienttls.minivault]
 baseurl = "https://minivault.grpc-system.k8s.ub.unibas.ch/api/v1"
-parenttoken = "%%PARENT_TOKEN%%"
+parenttoken = "YOUR_PARENT_TOKEN_OR_CLAIM_CODE_HERE"
 tokentype = "client_cert"
 tokenpolicies = ["wsbroker.client"]
 certtype = "client_cert"
 uris = [
     "wsbroker:client:mediathek:rfidreader:01",
-    "wsbroker:channel:mediathek01",
+    "wsbroker:channel:all",
+    "wsbroker:channel:intern",
     "wsbroker:channel:rfid"
 ]
-ca = ["certs/minivault.ca.pem"]
+ca = ["../certs/minivault.ca.pem", "certs/minivault.ca.pem"]
 usesystempool = false
 
-# FEIG RFID Readers Configuration (Multiple readers can be configured)
+# FEIG RFID Readers Configuration
 [[readers]]
 id = "reader-01"
-device_id = "52E688"
+# device_id = "52E688"
 type = "usb"                  # "usb" or "tcp"
 readonly = false
 enabled = true
@@ -41,3 +41,53 @@ debounce_ms = 20000
 sleep_ms = 300
 numblocks = 12
 channels = ["rfid", "rfid:reader-01"]
+
+# Optional Webservice connection (identical setup to Android NFC Reader)
+[webservice]
+active = true
+client_id = "1"
+target_url = "https://inventory.sammlung.cc/inventory?clientid=1"
+http_method = "POST"
+jwt_key = "YOUR_JWT_SECRET_KEY_HERE"
+debug_mode = false
+
+# Optional Database connection
+[database]
+active = false
+dsn = "jdbc:mysql://localhost/rfid?user=rfid&password=XXX"
+driver = "com.mysql.cj.jdbc.Driver"
+
+# Technical tag details and memory configuration
+[[tagfeatures.tag]]
+name = "ISO 15693 : NXP I-Code SLIX"
+blocksize = 4
+usermemory = 896
+blocks = 32
+
+[[tagfeatures.tag]]
+name = "ISO15693"
+blocksize = 4
+usermemory = 896
+blocks = 32
+
+# Configuration for the Inventory application (FlatLaf Swing / SWT)
+[inventory]
+ui = "modern"                  # Selection of user interface: "modern" (FlatLaf Swing) or "swt" (Classic SWT)
+theme = "system"              # Theme for modern UI: "system" (default), "dark", or "light"
+sleep = 300                   # Scan cycle interval in milliseconds
+
+[inventory.window]
+posx = 100
+posy = 100
+width = 1150
+height = 700
+
+# Configuration for the modern Inventory Swing FlatLaf GUI (alias)
+[gui]
+theme = "system"              # "system", "dark", or "light"
+
+[gui.window]
+posx = 100
+posy = 100
+width = 1150
+height = 700

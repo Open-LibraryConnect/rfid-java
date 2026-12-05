@@ -155,8 +155,57 @@ public class HeadlessConfigHelper {
 						populateReaderEntry(config, rPrefix, rNode);
 						if (idx == 0) {
 							populateReaderEntry(config, "readers.reader.", rNode);
+							populateReaderEntry(config, "device.", rNode);
 						}
 						idx++;
+					}
+					continue;
+				}
+
+				if (("tagfeatures".equalsIgnoreCase(field) || "tags".equalsIgnoreCase(field) || "tag".equalsIgnoreCase(field))) {
+					populateTagFeatures(config, child);
+					continue;
+				}
+
+				if ("gui".equalsIgnoreCase(field) && child.isObject()) {
+					populateFromNode(config, "gui.", child);
+					if (child.has("theme")) {
+						config.setProperty("inventory.theme", child.get("theme").asText());
+					}
+					if (child.has("ui")) {
+						config.setProperty("inventory.ui", child.get("ui").asText());
+					}
+					if (child.has("window") && child.get("window").isObject()) {
+						JsonNode win = child.get("window");
+						Iterator<Map.Entry<String, JsonNode>> winFields = win.fields();
+						while (winFields.hasNext()) {
+							Map.Entry<String, JsonNode> wEntry = winFields.next();
+							if (wEntry.getValue().isInt()) {
+								config.setProperty("inventory.window." + wEntry.getKey(), wEntry.getValue().asInt());
+							} else {
+								config.setProperty("inventory.window." + wEntry.getKey(), wEntry.getValue().asText());
+							}
+						}
+					}
+					continue;
+				}
+
+				if ("inventory".equalsIgnoreCase(field) && child.isObject()) {
+					populateFromNode(config, "inventory.", child);
+					if (child.has("theme")) {
+						config.setProperty("gui.theme", child.get("theme").asText());
+					}
+					if (child.has("window") && child.get("window").isObject()) {
+						JsonNode win = child.get("window");
+						Iterator<Map.Entry<String, JsonNode>> winFields = win.fields();
+						while (winFields.hasNext()) {
+							Map.Entry<String, JsonNode> wEntry = winFields.next();
+							if (wEntry.getValue().isInt()) {
+								config.setProperty("gui.window." + wEntry.getKey(), wEntry.getValue().asInt());
+							} else {
+								config.setProperty("gui.window." + wEntry.getKey(), wEntry.getValue().asText());
+							}
+						}
 					}
 					continue;
 				}
@@ -288,6 +337,60 @@ public class HeadlessConfigHelper {
 			if ("autoconfig".equalsIgnoreCase(key) || "auto_config".equalsIgnoreCase(key)) {
 				config.setProperty(prefix + "feig.autoconfig", val.asBoolean());
 			}
+		}
+	}
+
+	private static void populateTagFeatures(XMLConfiguration config, JsonNode node) {
+		if (node == null || node.isNull() || node.isMissingNode()) {
+			return;
+		}
+
+		List<JsonNode> tagNodes = new ArrayList<>();
+		if (node.isArray()) {
+			for (JsonNode item : node) {
+				if (item != null && item.isObject()) {
+					if (item.has("tag") && item.get("tag").isArray()) {
+						for (JsonNode sub : item.get("tag")) {
+							if (sub != null && sub.isObject()) {
+								tagNodes.add(sub);
+							}
+						}
+					} else {
+						tagNodes.add(item);
+					}
+				}
+			}
+		} else if (node.isObject()) {
+			if (node.has("tag") && node.get("tag").isArray()) {
+				for (JsonNode sub : node.get("tag")) {
+					if (sub != null && sub.isObject()) {
+						tagNodes.add(sub);
+					}
+				}
+			} else if (node.has("tags") && node.get("tags").isArray()) {
+				for (JsonNode sub : node.get("tags")) {
+					if (sub != null && sub.isObject()) {
+						tagNodes.add(sub);
+					}
+				}
+			} else {
+				tagNodes.add(node);
+			}
+		}
+
+		int idx = 0;
+		for (JsonNode tNode : tagNodes) {
+			String name = tNode.has("name") ? tNode.get("name").asText() : "";
+			int blocksize = tNode.has("blocksize") ? tNode.get("blocksize").asInt() : (tNode.has("block_size") ? tNode.get("block_size").asInt() : 4);
+			int usermemory = tNode.has("usermemory") ? tNode.get("usermemory").asInt() : (tNode.has("user_memory") ? tNode.get("user_memory").asInt() : 896);
+			int blocks = tNode.has("blocks") ? tNode.get("blocks").asInt() : (usermemory / (blocksize * 8));
+
+			config.setProperty("tagfeatures.tag(" + idx + ").name", name);
+			config.setProperty("tagfeatures.tag(" + idx + ").blocksize", blocksize);
+			config.setProperty("tagfeatures.tag(" + idx + ").usermemory", usermemory);
+			config.setProperty("tagfeatures.tag(" + idx + ").blocks", blocks);
+
+			idx++;
 		}
 	}
 

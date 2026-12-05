@@ -25,8 +25,8 @@
             <directory>${project.basedir}</directory>
             <outputDirectory>.</outputDirectory>
             <includes>
-                <include>inventory.xml</include>
-                <include>inventory.xml.template</include>
+                <include>inventory.toml</include>
+                <include>inventory.toml.template</include>
                 <include>reader_buffered_mode_config.xml</include>
                 <include>README.md</include>
             </includes>

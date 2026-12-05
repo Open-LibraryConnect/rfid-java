@@ -290,7 +290,7 @@ if [ -n "$LOG_LEVEL" ]; then
     JVM_OPTS+=("-DLOG_LEVEL=$LOG_LEVEL")
 fi
 
-# Default configuration argument if none provided and inventory.xml exists
+# Default configuration argument if none provided and inventory.toml / inventory.xml exists
 DEFAULT_CONFIG_ARGS=()
 HAS_CONFIG_ARG=false
 for ((i=0; i<${#APP_ARGS[@]}; i++)); do
@@ -298,14 +298,18 @@ for ((i=0; i<${#APP_ARGS[@]}; i++)); do
     if [ "$arg" = "-c" ] || [ "$arg" = "--config" ] || [ "$arg" = "-h" ] || [ "$arg" = "--help" ] || [ "$arg" = "-v" ] || [ "$arg" = "--version" ]; then
         HAS_CONFIG_ARG=true
         break
-    elif [[ "$arg" != -* ]] && [[ "$arg" == *.xml ]]; then
+    elif [[ "$arg" != -* ]] && ([[ "$arg" == *.toml ]] || [[ "$arg" == *.xml ]]); then
         HAS_CONFIG_ARG=true
         break
     fi
 done
 
 if [ "$HAS_CONFIG_ARG" = false ]; then
-    if [ -f "$APP_DIR/inventory.xml" ]; then
+    if [ -f "$APP_DIR/inventory.toml" ]; then
+        DEFAULT_CONFIG_ARGS=("-c" "$APP_DIR/inventory.toml")
+    elif [ -f "$PROJECT_ROOT/inventory.toml" ]; then
+        DEFAULT_CONFIG_ARGS=("-c" "$PROJECT_ROOT/inventory.toml")
+    elif [ -f "$APP_DIR/inventory.xml" ]; then
         DEFAULT_CONFIG_ARGS=("-c" "$APP_DIR/inventory.xml")
     elif [ -f "$PROJECT_ROOT/inventory.xml" ]; then
         DEFAULT_CONFIG_ARGS=("-c" "$PROJECT_ROOT/inventory.xml")

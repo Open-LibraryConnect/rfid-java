@@ -94,7 +94,7 @@ public class InventoryCallback implements TagCallback {
 			configFilePath = (config != null) ? config.getString("config.file.path", null) : null;
 		}
 		if (configFilePath == null || configFilePath.trim().isEmpty()) {
-			configFilePath = new java.io.File("inventory.xml").getAbsolutePath();
+			configFilePath = new java.io.File("inventory.toml").exists() ? new java.io.File("inventory.toml").getAbsolutePath() : new java.io.File("inventory.xml").getAbsolutePath();
 		}
 		this.configFilePath = configFilePath;
 

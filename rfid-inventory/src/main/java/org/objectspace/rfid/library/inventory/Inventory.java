@@ -73,20 +73,13 @@ public class Inventory {
 	 * @throws Exception 
 	 */
 	public static void main(String[] args) throws Exception {
-		String configfilename = "inventory.xml";
+		String configfilename = null;
 		if (args.length > 0) {
 			configfilename = args[0];
 		}
 
-		java.io.File configFile = new java.io.File(configfilename);
-		String configAbsolutePath = configFile.getAbsolutePath();
-
-		Parameters params = new Parameters();
-		FileBasedConfigurationBuilder<XMLConfiguration> builder = new FileBasedConfigurationBuilder<XMLConfiguration>(
-				XMLConfiguration.class).configure(params.xml().setFile(configFile));
-
-		XMLConfiguration config = builder.getConfiguration();
-		config.setProperty("config.file.path", configAbsolutePath);
+		XMLConfiguration config = InventoryConfigHelper.loadConfiguration(configfilename);
+		String configAbsolutePath = config.getString("config.file.path", "inventory.toml");
 
 		String ui = config.getString("inventory.ui", "modern").trim().toLowerCase();
 		InventorySplashScreen splash = null;

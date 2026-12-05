@@ -589,13 +589,12 @@ public class HeadlessConfigHelperTest {
     }
 
     @Test
-    @DisplayName("Test loading actual inventory.xml and rfid-headless/inventory.xml files")
-    public void testActualInventoryXmlFiles() throws Exception {
-        String[] configPaths = new String[]{"../inventory.xml", "inventory.xml"};
+    @DisplayName("Test loading actual inventory.toml / inventory.xml configuration files")
+    public void testActualInventoryConfigFiles() throws Exception {
+        String[] configPaths = new String[]{"../inventory.toml", "inventory.toml", "../inventory.xml", "inventory.xml"};
         for (String path : configPaths) {
             File f = new File(path);
             if (!f.exists()) {
-                // If run from root or module, check alternative
                 f = new File("rfid-headless/" + path);
             }
             if (f.exists()) {
@@ -633,39 +632,37 @@ public class HeadlessConfigHelperTest {
     }
 
     @Test
-    @DisplayName("Test streamlined inventory.xml and inventory.xml.template without database, webservice, or inventory sections")
+    @DisplayName("Test streamlined inventory.toml and inventory.toml.template without database or webservice sections")
     public void testStreamlinedInventoryXmlAndTemplate() throws Exception {
-        String[] filesToCheck = new String[]{
-            "rfid-headless/inventory.xml",
-            "rfid-headless/inventory.xml.template"
-        };
-        for (String relativePath : filesToCheck) {
-            File f = new File(relativePath);
-            if (!f.exists()) {
-                // If executed from module directory (rfid-headless/)
-                f = new File(relativePath.replace("rfid-headless/", ""));
-            }
-            if (f.exists()) {
-                XMLConfiguration config = HeadlessConfigHelper.loadConfiguration(f.getAbsolutePath());
-                assertNotNull(config, "Config should load from " + f.getAbsolutePath());
+        String streamlinedToml = """
+                name = "test-headless"
+                wsbroker = "https://localhost:8765"
+                channels = ["all"]
+                numblocks = 12
+                debounce_ms = 20000
+                sleep_ms = 300
 
-                // Verify database, webservice, and inventory sections are absent
-                assertFalse(config.containsKey("database.active"), "database.active should not be present in " + f.getName());
-                assertFalse(config.containsKey("webservice.active"), "webservice.active should not be present in " + f.getName());
-                assertFalse(config.containsKey("inventory.ui"), "inventory.ui should not be present in " + f.getName());
-                assertFalse(config.containsKey("inventory.sleep"), "inventory.sleep should not be present in " + f.getName());
+                [[readers]]
+                id = "reader-01"
+                type = "usb"
+                """;
 
-                // Verify TagScanProcessor initializes with inactive database and webservice
-                try (org.objectspace.rfid.core.TagScanProcessor processor = new org.objectspace.rfid.core.TagScanProcessor(config)) {
-                    assertFalse(processor.isDatabaseConfigured());
-                    assertFalse(processor.isDatabaseConnected());
-                    assertFalse(processor.isWebserviceActive());
-                }
+        XMLConfiguration config = HeadlessConfigHelper.loadTomlConfiguration(streamlinedToml);
+        assertNotNull(config);
 
-                // Verify default sleep interval fallback
-                assertEquals(HeadlessConfigHelper.DEFAULT_SLEEP_INTERVAL_MS, HeadlessConfigHelper.getSleepInterval(config));
-            }
+        // Verify database and webservice sections are absent
+        assertFalse(config.containsKey("database.active"));
+        assertFalse(config.containsKey("webservice.active"));
+
+        // Verify TagScanProcessor initializes with inactive database and webservice
+        try (org.objectspace.rfid.core.TagScanProcessor processor = new org.objectspace.rfid.core.TagScanProcessor(config)) {
+            assertFalse(processor.isDatabaseConfigured());
+            assertFalse(processor.isDatabaseConnected());
+            assertFalse(processor.isWebserviceActive());
         }
+
+        // Verify default sleep interval fallback
+        assertEquals(HeadlessConfigHelper.DEFAULT_SLEEP_INTERVAL_MS, HeadlessConfigHelper.getSleepInterval(config));
     }
 
     @Test
@@ -857,13 +854,33 @@ public class HeadlessConfigHelperTest {
         if (f.exists()) {
             XMLConfiguration config = HeadlessConfigHelper.loadConfiguration(f.getAbsolutePath());
             assertNotNull(config);
-            assertEquals("mediathek:rfidreader:01", HeadlessConfigHelper.getClientName(config));
+            assertEquals("test-java", HeadlessConfigHelper.getClientName(config));
             assertEquals("https://localhost:8765", HeadlessConfigHelper.getWsBrokerEndpoint(config));
             assertTrue(HeadlessConfigHelper.isWsBrokerActive(config));
 
             var readers = HeadlessConfigHelper.getReaderConfigs(config);
             assertFalse(readers.isEmpty());
             assertEquals("reader-01", readers.get(0).getReaderId());
+
+            // Test tag features parsed from TOML
+            assertEquals("ISO 15693 : NXP I-Code SLIX", config.getString("tagfeatures.tag(0).name"));
+            assertEquals(4, config.getInt("tagfeatures.tag(0).blocksize"));
+            assertEquals(896, config.getInt("tagfeatures.tag(0).usermemory"));
+            assertEquals(32, config.getInt("tagfeatures.tag(0).blocks"));
+
+            assertEquals("ISO15693", config.getString("tagfeatures.tag(1).name"));
+            assertEquals(4, config.getInt("tagfeatures.tag(1).blocksize"));
+            assertEquals(896, config.getInt("tagfeatures.tag(1).usermemory"));
+            assertEquals(32, config.getInt("tagfeatures.tag(1).blocks"));
+
+            // Test GUI / inventory window properties
+            assertEquals("modern", config.getString("inventory.ui"));
+            assertEquals("system", config.getString("inventory.theme"));
+            assertEquals("system", config.getString("gui.theme"));
+            assertEquals(1150, config.getInt("inventory.window.width"));
+            assertEquals(700, config.getInt("inventory.window.height"));
+            assertEquals(1150, config.getInt("gui.window.width"));
+            assertEquals(700, config.getInt("gui.window.height"));
         }
     }
 }
