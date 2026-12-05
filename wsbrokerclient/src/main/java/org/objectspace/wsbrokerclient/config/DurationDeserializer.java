@@ -3,7 +3,7 @@ package org.objectspace.wsbrokerclient.config;
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.DeserializationContext;
 import com.fasterxml.jackson.databind.JsonDeserializer;
-import org.objectspace.certmanager.util.DurationParser;
+import org.objectspace.minivaultclient.util.DurationParser;
 
 import java.io.IOException;
 import java.time.Duration;

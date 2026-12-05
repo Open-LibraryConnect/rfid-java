@@ -19,7 +19,8 @@
         <!-- Dynamic Certificate Manager for mTLS -->
         <dependency>
             <groupId>org.objectspace</groupId>
-            <artifactId>certmanager</artifactId>
+            <artifactId>certloader</artifactId>
+            <version>${project.version}</version>
         </dependency>
 
         <!-- Apache Commons Configuration -->

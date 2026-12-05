@@ -1,7 +1,7 @@
 package org.objectspace.wsbrokerclient.demo.wschat;
 
-import org.objectspace.certmanager.CertManager;
-import org.objectspace.certmanager.loader.CertLoader;
+import org.objectspace.certloader.CertManager;
+import org.objectspace.certloader.loader.CertLoader;
 import org.objectspace.wsbrokerclient.client.ConnectionState;
 import org.objectspace.wsbrokerclient.client.WSBrokerClient;
 import org.objectspace.wsbrokerclient.config.WSClientConfig;

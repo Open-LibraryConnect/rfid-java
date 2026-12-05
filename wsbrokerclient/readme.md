@@ -2,7 +2,7 @@
 
 The **WSBroker Client** (`wsbrokerclient`) module is a modern, high-throughput, zero-downtime WebSocket, REST, and NTP client library in Java for the [WSBroker](https://go.ub.unibas.ch/cloud/wsbroker) event routing ecosystem.
 
-It provides a robust Java implementation mirroring the Go [`wsbrokerclient`](https://go.ub.unibas.ch/cloud/wsbrokerclient) library, fully integrated with [`certmanager`](../certmanager/readme.md) for dynamic mutual TLS (mTLS) certificate management, token lifecycle tracking, and runtime certificate hot-reloading.
+It provides a robust Java implementation mirroring the Go [`wsbrokerclient`](https://go.ub.unibas.ch/cloud/wsbrokerclient) library, fully integrated with `certloader` for dynamic mutual TLS (mTLS) certificate management, token lifecycle tracking, and runtime certificate hot-reloading.
 
 ---
 
@@ -15,8 +15,8 @@ It provides a robust Java implementation mirroring the Go [`wsbrokerclient`](htt
    - Automated heartbeat monitoring (periodic ping and auto-reply pong).
    - Channel-based pub/sub, target routing, and remote action invocations.
 
-2. **Zero-Downtime Dynamic mTLS Integration (`certmanager`)**:
-   - Uses `CertLoader` (`MiniVaultLoader`, `FileLoader`, `EnvLoader`, `DevLoader`) from `certmanager`.
+2. **Zero-Downtime Dynamic mTLS Integration (`certloader`)**:
+   - Uses `CertLoader` (`MiniVaultLoader`, `FileLoader`, `EnvLoader`, `DevLoader`) from `certloader`.
    - Dynamic certificate hot-reloading: rotates client X.509 certificates and CA trust anchors without JVM restart or reconnect downtime.
    - Automatic TLS session cache invalidation on certificate renewal.
 
@@ -40,7 +40,7 @@ It provides a robust Java implementation mirroring the Go [`wsbrokerclient`](htt
 
 ```mermaid
 graph TD
-    subgraph CertManagerSubsystem["Certificate Manager Subsystem (certmanager)"]
+    subgraph CertManagerSubsystem["Certificate Manager Subsystem (certloader)"]
         MVL["MiniVaultLoader<br/>(Periodic Token & Cert Renewal)"]
         FL["FileLoader<br/>(Filesystem Poller)"]
         DL["DevLoader<br/>(Ephemeral In-Memory Dev Certs)"]
@@ -166,10 +166,10 @@ sequenceDiagram
 
 ## Usage Examples
 
-### 1. Connecting with Dynamic mTLS (`certmanager`)
+### 1. Connecting with Dynamic mTLS (`certloader`)
 
 ```java
-import org.objectspace.certmanager.config.*;
+import org.objectspace.certloader.config.*;
 import org.objectspace.wsbrokerclient.WSBroker;
 import org.objectspace.wsbrokerclient.client.WSBrokerClient;
 import org.objectspace.wsbrokerclient.config.WSClientConfig;
@@ -376,7 +376,7 @@ The `wsbrokerclient` module includes a native desktop GUI demo application (`org
 - **KPI Metrics Cards**: Real-time status cards displaying connection state, active channel, message counters, and subscribed channels.
 - **Dynamic Channel Management**: Seamlessly switch active channels and dynamically subscribe to new channels (`#all`, `#intern`, etc.) at runtime.
 - **Live Search & Filter**: Real-time message filtering by keyword or sender.
-- **Live Event Log & Security Inspector**: Real-time console displaying raw WebSocket frames, NTP latency measurements, and dynamic mTLS certificate metadata from `certmanager`.
+- **Live Event Log & Security Inspector**: Real-time console displaying raw WebSocket frames, NTP latency measurements, and dynamic mTLS certificate metadata from `certloader`.
 - **XML Configuration (`wschat.xml`)**: Configured via XML directly corresponding to the Go `wschat.toml` format.
 
 ```mermaid
@@ -391,7 +391,7 @@ graph LR
         CTRL -->|Incoming Events| STORE
     end
     
-    subgraph CoreLib["wsbrokerclient & certmanager"]
+    subgraph CoreLib["wsbrokerclient & certloader"]
         WSClient["WSBrokerClient"]
         CM["CertManager<br/>(MiniVault / Dev mTLS)"]
         

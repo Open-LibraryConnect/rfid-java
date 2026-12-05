@@ -9,9 +9,9 @@ import java.util.concurrent.CompletableFuture;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import org.apache.commons.configuration2.AbstractConfiguration;
-import org.objectspace.certmanager.CertManager;
-import org.objectspace.certmanager.config.CertManagerConfig;
-import org.objectspace.certmanager.loader.CertLoader;
+import org.objectspace.certloader.CertManager;
+import org.objectspace.certloader.config.CertManagerConfig;
+import org.objectspace.certloader.loader.CertLoader;
 import org.objectspace.rfid.FinnishDataModel;
 import org.objectspace.rfid.headless.payload.DeviceMetadataData;
 import org.objectspace.rfid.headless.payload.GateStatusData;

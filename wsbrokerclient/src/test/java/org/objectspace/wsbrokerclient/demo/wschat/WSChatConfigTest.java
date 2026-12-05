@@ -2,7 +2,7 @@ package org.objectspace.wsbrokerclient.demo.wschat;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.objectspace.certmanager.config.LoaderType;
+import org.objectspace.certloader.config.LoaderType;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;

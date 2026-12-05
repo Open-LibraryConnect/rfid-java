@@ -2,8 +2,8 @@ package org.objectspace.wsbrokerclient.config;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import org.objectspace.certmanager.config.CertManagerConfig;
-import org.objectspace.certmanager.loader.CertLoader;
+import org.objectspace.certloader.config.CertManagerConfig;
+import org.objectspace.certloader.loader.CertLoader;
 
 import javax.net.ssl.SSLContext;
 import java.time.Duration;

@@ -180,8 +180,8 @@ fi
 if [ -f "$APP_DIR/lib/rfid-core.jar" ]; then
     CLASSPATH="${CLASSPATH:+$CLASSPATH:}$APP_DIR/lib/rfid-core.jar"
 fi
-if [ -f "$APP_DIR/lib/certmanager.jar" ]; then
-    CLASSPATH="${CLASSPATH:+$CLASSPATH:}$APP_DIR/lib/certmanager.jar"
+if [ -f "$APP_DIR/lib/certloader.jar" ]; then
+    CLASSPATH="${CLASSPATH:+$CLASSPATH:}$APP_DIR/lib/certloader.jar"
 fi
 if [ -f "$APP_DIR/lib/wsbrokerclient.jar" ]; then
     CLASSPATH="${CLASSPATH:+$CLASSPATH:}$APP_DIR/lib/wsbrokerclient.jar"
@@ -194,8 +194,8 @@ fi
 if [ -d "$PROJECT_ROOT/rfid-core/target/classes" ]; then
     CLASSPATH="${CLASSPATH:+$CLASSPATH:}$PROJECT_ROOT/rfid-core/target/classes"
 fi
-if [ -d "$PROJECT_ROOT/certmanager/target/classes" ]; then
-    CLASSPATH="${CLASSPATH:+$CLASSPATH:}$PROJECT_ROOT/certmanager/target/classes"
+if [ -d "$PROJECT_ROOT/certloader/target/classes" ]; then
+    CLASSPATH="${CLASSPATH:+$CLASSPATH:}$PROJECT_ROOT/certloader/target/classes"
 fi
 if [ -d "$PROJECT_ROOT/wsbrokerclient/target/classes" ]; then
     CLASSPATH="${CLASSPATH:+$CLASSPATH:}$PROJECT_ROOT/wsbrokerclient/target/classes"
@@ -206,8 +206,8 @@ fi
 if [ -f "$PROJECT_ROOT/rfid-core/target/rfid-core-2.0.0-SNAPSHOT.jar" ]; then
     CLASSPATH="${CLASSPATH:+$CLASSPATH:}$PROJECT_ROOT/rfid-core/target/rfid-core-2.0.0-SNAPSHOT.jar"
 fi
-if [ -f "$PROJECT_ROOT/certmanager/target/certmanager-2.0.0-SNAPSHOT.jar" ]; then
-    CLASSPATH="${CLASSPATH:+$CLASSPATH:}$PROJECT_ROOT/certmanager/target/certmanager-2.0.0-SNAPSHOT.jar"
+if [ -f "$PROJECT_ROOT/certloader/target/certloader-2.0.0-SNAPSHOT.jar" ]; then
+    CLASSPATH="${CLASSPATH:+$CLASSPATH:}$PROJECT_ROOT/certloader/target/certloader-2.0.0-SNAPSHOT.jar"
 fi
 if [ -f "$PROJECT_ROOT/wsbrokerclient/target/wsbrokerclient-2.0.0-SNAPSHOT.jar" ]; then
     CLASSPATH="${CLASSPATH:+$CLASSPATH:}$PROJECT_ROOT/wsbrokerclient/target/wsbrokerclient-2.0.0-SNAPSHOT.jar"

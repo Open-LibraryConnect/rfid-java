@@ -1,9 +1,9 @@
 package org.objectspace.wsbrokerclient.demo.wschat;
 
-import org.objectspace.certmanager.config.CertManagerConfig;
-import org.objectspace.certmanager.config.DevConfig;
-import org.objectspace.certmanager.config.LoaderType;
-import org.objectspace.certmanager.config.XmlConfigParser;
+import org.objectspace.certloader.config.CertManagerConfig;
+import org.objectspace.certloader.config.DevConfig;
+import org.objectspace.certloader.config.LoaderType;
+import org.objectspace.certloader.config.XmlConfigParser;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.w3c.dom.Document;

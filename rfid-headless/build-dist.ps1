@@ -109,16 +109,20 @@ if (Test-Path $m2Repo) {
     }
 }
 
-# 2. Compile Java sources (rfid-core + certmanager + wsbrokerclient + rfid-headless)
+# 2. Compile Java sources (rfid-core + minivaultclient + certloader + wsbrokerclient + rfid-headless)
 Write-Host "[2/5] Kompiliere Java-Quellcodedateien (Java 25)..." -ForegroundColor Yellow
 $coreSrcDir = Join-Path $repoRoot "rfid-core\src\main\java"
-$certSrcDir = Join-Path $repoRoot "certmanager\src\main\java"
+$minivaultSrcDir = Join-Path $repoRoot "minivaultclient\src\main\java"
+$certSrcDir = Join-Path $repoRoot "certloader\src\main\java"
 $wsbrokerSrcDir = Join-Path $repoRoot "wsbrokerclient\src\main\java"
 $srcDir = Join-Path $moduleRoot "src\main\java"
 
 $javaSources = @()
 if (Test-Path $coreSrcDir) {
     $javaSources += (Get-ChildItem -Recurse -Path "$coreSrcDir\*.java").FullName
+}
+if (Test-Path $minivaultSrcDir) {
+    $javaSources += (Get-ChildItem -Recurse -Path "$minivaultSrcDir\*.java").FullName
 }
 if (Test-Path $certSrcDir) {
     $javaSources += (Get-ChildItem -Recurse -Path "$certSrcDir\*.java").FullName
@@ -142,7 +146,11 @@ $coreResourcesDir = Join-Path $repoRoot "rfid-core\src\main\resources"
 if (Test-Path $coreResourcesDir) {
     Copy-Item -Recurse -Force -Path "$coreResourcesDir\*" -Destination $classesDir
 }
-$certResourcesDir = Join-Path $repoRoot "certmanager\src\main\resources"
+$minivaultResourcesDir = Join-Path $repoRoot "minivaultclient\src\main\resources"
+if (Test-Path $minivaultResourcesDir) {
+    Copy-Item -Recurse -Force -Path "$minivaultResourcesDir\*" -Destination $classesDir
+}
+$certResourcesDir = Join-Path $repoRoot "certloader\src\main\resources"
 if (Test-Path $certResourcesDir) {
     Copy-Item -Recurse -Force -Path "$certResourcesDir\*" -Destination $classesDir
 }

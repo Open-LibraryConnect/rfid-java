@@ -23,7 +23,7 @@
             <version>${project.version}</version>
         </dependency>
 
-        <!-- WSBroker Client & CertManager Modules -->
+        <!-- WSBroker Client & CertLoader Modules -->
         <dependency>
             <groupId>org.objectspace</groupId>
             <artifactId>wsbrokerclient</artifactId>
@@ -31,7 +31,7 @@
         </dependency>
         <dependency>
             <groupId>org.objectspace</groupId>
-            <artifactId>certmanager</artifactId>
+            <artifactId>certloader</artifactId>
             <version>${project.version}</version>
         </dependency>
 

@@ -12,7 +12,7 @@
 		<channel>intern</channel>
 	</channels>
 
-	<!-- Client TLS / mTLS configuration with dynamic certificate loading via certmanager (minivault, file, env, dev) -->
+	<!-- Client TLS / mTLS configuration with dynamic certificate loading via certloader (minivault, file, env, dev) -->
 	<clienttls>
 		<type>minivault</type>
 

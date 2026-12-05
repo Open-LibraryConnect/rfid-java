@@ -82,7 +82,7 @@ WebSocket settings are defined inside the `<wsbroker>` element of `inventory.xml
             <channel>intern</channel>
         </channels>
 
-        <!-- Client TLS / mTLS configuration via certmanager (minivault, file, env, dev) -->
+        <!-- Client TLS / mTLS configuration via certloader (minivault, file, env, dev) -->
         <clienttls>
             <type>minivault</type>
 
@@ -119,7 +119,7 @@ WebSocket settings are defined inside the `<wsbroker>` element of `inventory.xml
 | `name` | string | Unique client name / identifier for this reader instance. | `rfid-station-01` |
 | `url` | string | Target WSBroker server endpoint URL. | `https://localhost:8765` |
 | `channels` | list | List of channels (`<channel>`) to automatically join. | `all`, `intern` |
-| `clienttls` | object | mTLS and dynamic certificate provisioning via `certmanager`. | `minivault` or `file` |
+| `clienttls` | object | mTLS and dynamic certificate provisioning via `certloader`. | `minivault` or `file` |
 
 ### Multi-Reader Configuration (`<readers>`):
 
@@ -989,7 +989,7 @@ ws.onmessage = (event) => {
 
 ## 7. Security & Authentication (mTLS / MiniVault)
 
-`rfid-headless` integrates with the `certmanager` module to provide enterprise-grade security:
+`rfid-headless` integrates with the `certloader` module to provide enterprise-grade security:
 
 * **mTLS (Mutual TLS)**: Authenticates both client and broker over TLS 1.3 / 1.2 with mutual x509 certificate validation.
 * **MiniVault Dynamic Token Provisioning**: Automatically fetches short-lived client certificates using a parent token, eliminating manual certificate rotations on remote edge nodes (e.g. Raspberry Pi devices).

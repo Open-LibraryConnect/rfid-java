@@ -37,7 +37,7 @@ graph TD
         TSP -->|Raw Bytes| FDM
     end
 
-    subgraph PKI["PKI & Zero-Downtime TLS (`certmanager`)"]
+    subgraph PKI["PKI & Zero-Downtime TLS (`certloader` / `minivaultclient`)"]
         MV["MiniVault PKI Service"]
         CM["CertManager & MiniVaultLoader<br/>• DynamicKeyManager (mTLS)<br/>• DynamicTrustManager (CA Sync)<br/>• DynamicSSLContext"]
         MV -->|Token & Cert Rotation| CM
@@ -95,7 +95,8 @@ Library-RFID-Tools/
 ├── rfid-headless/                           # [CORE APPLICATION] Continuous Headless Daemon (Open-LibraryConnect WebSocket)
 ├── rfid-core/                               # [LIBRARY] Shared Core Module (FEIG drivers, ISO 28560, scanning & debouncing)
 ├── wsbrokerclient/                          # [LIBRARY] WebSocket Client with dynamic mTLS for Open-LibraryConnect / WSBroker
-├── certmanager/                             # [LIBRARY] Dynamic TLS Certificate Manager & MiniVault PKI Client
+├── certloader/                              # [LIBRARY] Dynamic TLS certificate loading
+├── minivaultclient/                         # [LIBRARY] MiniVault PKI client
 └── rfid-inventory/                          # [DESKTOP TOOL] Desktop Inventory Scanning Application (Swing/FlatLaf & SWT)
 ```
 
@@ -119,11 +120,11 @@ The foundational library shared across applications:
 ### 3. [WSBroker Client](wsbrokerclient/readme.md) (`wsbrokerclient`) — **Library**
 Asynchronous WebSocket, REST, and NTP client library used to connect to the **Open-LibraryConnect** WebSocket channel and WSBroker infrastructure:
 * **WebSocket Pub/Sub & Remote Actions**: Thread-safe event routing, auto-reconnect with exponential backoff, automated ping/pong heartbeats, and typed payload handling.
-* **Dynamic mTLS via `certmanager`**: Seamless integration with `CertLoader` for automatic client certificate rotation and CA trust updates.
+* **Dynamic mTLS via `certloader`**: Seamless integration with `CertLoader` for automatic client certificate rotation and CA trust updates.
 * **NTP over WebSocket Time Sync**: RFC 5905 48-byte NTP synchronization over WebSocket with clock offset and round-trip latency calculations.
 * **Native GUI Demo (`WSChat`)**: Complete desktop GUI client demo application with FlatLaf modern UI for channel testing and event inspection.
 
-### 4. [Certificate Manager](certmanager/readme.md) (`certmanager`) — **Library**
+### 4. Certificate Loader (`certloader`) and MiniVault Client (`minivaultclient`) — **Libraries**
 Automated dynamic certificate management, token lifecycle management, and zero-downtime hot-reloading for client and server certificates in Java:
 * **MiniVault PKI Integration**: Automatic token renewal (`/auth/token/get`, `/auth/token/create`), certificate issuance (`/cert/create`), and CA synchronization (`/cert/ca/pem`).
 * **Dynamic JSSE Components**: Custom `DynamicKeyManager`, `DynamicTrustManager`, and `DynamicSSLContext` enabling certificate rotation without JVM restarts.

@@ -3,7 +3,7 @@ package org.objectspace.wsbrokerclient.demo.wschat;
 import com.formdev.flatlaf.FlatClientProperties;
 import com.formdev.flatlaf.FlatDarkLaf;
 import com.formdev.flatlaf.FlatLightLaf;
-import org.objectspace.certmanager.loader.CertLoader;
+import org.objectspace.certloader.loader.CertLoader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 

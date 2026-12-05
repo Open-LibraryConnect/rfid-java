@@ -29,11 +29,16 @@ if (Test-Path "$scriptDir\src\main\java") {
 
 Set-Location $moduleRoot
 
-# 1. Dependency Modules Setup (certmanager)
-$certModuleRoot = Join-Path $repoRoot "certmanager"
+# 1. Dependency Modules Setup (minivaultclient, certloader)
+$minivaultModuleRoot = Join-Path $repoRoot "minivaultclient"
+$minivaultSrcDir = Join-Path $minivaultModuleRoot "src\main\java"
+$minivaultClassesDir = Join-Path $minivaultModuleRoot "target\classes"
+$minivaultJar = Join-Path $minivaultModuleRoot "target\minivaultclient-2.0.0-SNAPSHOT.jar"
+
+$certModuleRoot = Join-Path $repoRoot "certloader"
 $certSrcDir = Join-Path $certModuleRoot "src\main\java"
 $certClassesDir = Join-Path $certModuleRoot "target\classes"
-$certJar = Join-Path $certModuleRoot "target\certmanager-2.0.0-SNAPSHOT.jar"
+$certJar = Join-Path $certModuleRoot "target\certloader-2.0.0-SNAPSHOT.jar"
 
 $libDir = if (Test-Path "$moduleRoot\lib") { "$moduleRoot\lib" } else { "$repoRoot\lib" }
 $nativeDir = Join-Path $libDir "native\x64"
@@ -97,18 +102,20 @@ if (Test-Path $m2Repo) {
 # 3. Compilation
 $classesDir = Join-Path $moduleRoot "target\classes"
 $mainClass = Join-Path $classesDir "org\objectspace\wsbrokerclient\demo\wschat\WSChat.class"
-$classpath = "$classesDir;$certClassesDir;$certJar;$libDir\*;$extDir\*"
-$buildClasspath = "$certClassesDir;$certJar;$libDir\*;$extDir\*"
+$classpath = "$classesDir;$minivaultClassesDir;$minivaultJar;$certClassesDir;$certJar;$libDir\*;$extDir\*"
+$buildClasspath = "$minivaultClassesDir;$minivaultJar;$certClassesDir;$certJar;$libDir\*;$extDir\*"
 
 $javaCmd = if ($env:JAVA_HOME -and (Test-Path "$env:JAVA_HOME\bin\java.exe")) { "$env:JAVA_HOME\bin\java.exe" } else { "java" }
 $javacCmd = if ($env:JAVA_HOME -and (Test-Path "$env:JAVA_HOME\bin\javac.exe")) { "$env:JAVA_HOME\bin\javac.exe" } else { "javac" }
 
 $srcDir = Join-Path $moduleRoot "src\main\java"
 $resourcesDir = Join-Path $moduleRoot "src\main\resources"
+$minivaultResourcesDir = Join-Path $minivaultModuleRoot "src\main\resources"
 $certResourcesDir = Join-Path $certModuleRoot "src\main\resources"
 
 $allSources = @()
 if (Test-Path $srcDir) { $allSources += Get-ChildItem -Recurse -Path "$srcDir\*.java" }
+if (Test-Path $minivaultSrcDir) { $allSources += Get-ChildItem -Recurse -Path "$minivaultSrcDir\*.java" }
 if (Test-Path $certSrcDir) { $allSources += Get-ChildItem -Recurse -Path "$certSrcDir\*.java" }
 
 $shouldRebuild = $Rebuild -or (-not (Test-Path $mainClass)) -or (-not (Test-Path $classesDir))
@@ -143,6 +150,9 @@ if ($shouldRebuild) {
     New-Item -ItemType Directory -Force -Path $classesDir | Out-Null
     
     $javaSources = @()
+    if (Test-Path $minivaultSrcDir) {
+        $javaSources += (Get-ChildItem -Recurse -Path "$minivaultSrcDir\*.java").FullName
+    }
     if (Test-Path $certSrcDir) {
         $javaSources += (Get-ChildItem -Recurse -Path "$certSrcDir\*.java").FullName
     }
@@ -164,6 +174,9 @@ if ($shouldRebuild) {
         Write-Warning "Keine Java-Quelldateien gefunden."
     }
 
+    if (Test-Path $minivaultResourcesDir) {
+        Copy-Item -Recurse -Force -Path "$minivaultResourcesDir\*" -Destination $classesDir
+    }
     if (Test-Path $certResourcesDir) {
         Copy-Item -Recurse -Force -Path "$certResourcesDir\*" -Destination $classesDir
     }

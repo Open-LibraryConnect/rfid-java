@@ -61,10 +61,15 @@ $coreSrcDir = Join-Path $coreModuleRoot "src\main\java"
 $coreClassesDir = Join-Path $coreModuleRoot "target\classes"
 $coreJar = Join-Path $coreModuleRoot "target\rfid-core-2.0.0-SNAPSHOT.jar"
 
-$certModuleRoot = Join-Path $repoRoot "certmanager"
+$minivaultModuleRoot = Join-Path $repoRoot "minivaultclient"
+$minivaultSrcDir = Join-Path $minivaultModuleRoot "src\main\java"
+$minivaultClassesDir = Join-Path $minivaultModuleRoot "target\classes"
+$minivaultJar = Join-Path $minivaultModuleRoot "target\minivaultclient-2.0.0-SNAPSHOT.jar"
+
+$certModuleRoot = Join-Path $repoRoot "certloader"
 $certSrcDir = Join-Path $certModuleRoot "src\main\java"
 $certClassesDir = Join-Path $certModuleRoot "target\classes"
-$certJar = Join-Path $certModuleRoot "target\certmanager-2.0.0-SNAPSHOT.jar"
+$certJar = Join-Path $certModuleRoot "target\certloader-2.0.0-SNAPSHOT.jar"
 
 $wsbrokerModuleRoot = Join-Path $repoRoot "wsbrokerclient"
 $wsbrokerSrcDir = Join-Path $wsbrokerModuleRoot "src\main\java"
@@ -154,8 +159,8 @@ if (Test-Path $m2Repo) {
 # 3. Compilation
 $classesDir = Join-Path $moduleRoot "target\classes"
 $mainClass = Join-Path $classesDir "org\objectspace\rfid\headless\HeadlessReader.class"
-$classpath = "$classesDir;$coreClassesDir;$coreJar;$certClassesDir;$certJar;$wsbrokerClassesDir;$wsbrokerJar;$libDir\*;$extDir\*"
-$buildClasspath = "$coreClassesDir;$coreJar;$certClassesDir;$certJar;$wsbrokerClassesDir;$wsbrokerJar;$libDir\*;$extDir\*"
+$classpath = "$classesDir;$coreClassesDir;$coreJar;$minivaultClassesDir;$minivaultJar;$certClassesDir;$certJar;$wsbrokerClassesDir;$wsbrokerJar;$libDir\*;$extDir\*"
+$buildClasspath = "$coreClassesDir;$coreJar;$minivaultClassesDir;$minivaultJar;$certClassesDir;$certJar;$wsbrokerClassesDir;$wsbrokerJar;$libDir\*;$extDir\*"
 
 $javaCmd = if ($env:JAVA_HOME -and (Test-Path "$env:JAVA_HOME\bin\java.exe")) { "$env:JAVA_HOME\bin\java.exe" } else { "java" }
 $javacCmd = if ($env:JAVA_HOME -and (Test-Path "$env:JAVA_HOME\bin\javac.exe")) { "$env:JAVA_HOME\bin\javac.exe" } else { "javac" }
@@ -163,12 +168,14 @@ $javacCmd = if ($env:JAVA_HOME -and (Test-Path "$env:JAVA_HOME\bin\javac.exe")) 
 $srcDir = Join-Path $moduleRoot "src\main\java"
 $resourcesDir = Join-Path $moduleRoot "src\main\resources"
 $coreResourcesDir = Join-Path $coreModuleRoot "src\main\resources"
+$minivaultResourcesDir = Join-Path $minivaultModuleRoot "src\main\resources"
 $certResourcesDir = Join-Path $certModuleRoot "src\main\resources"
 $wsbrokerResourcesDir = Join-Path $wsbrokerModuleRoot "src\main\resources"
 
 $allSources = @()
 if (Test-Path $srcDir) { $allSources += Get-ChildItem -Recurse -Path "$srcDir\*.java" }
 if (Test-Path $coreSrcDir) { $allSources += Get-ChildItem -Recurse -Path "$coreSrcDir\*.java" }
+if (Test-Path $minivaultSrcDir) { $allSources += Get-ChildItem -Recurse -Path "$minivaultSrcDir\*.java" }
 if (Test-Path $certSrcDir) { $allSources += Get-ChildItem -Recurse -Path "$certSrcDir\*.java" }
 if (Test-Path $wsbrokerSrcDir) { $allSources += Get-ChildItem -Recurse -Path "$wsbrokerSrcDir\*.java" }
 
@@ -207,6 +214,9 @@ if ($shouldRebuild) {
     if (Test-Path $coreSrcDir) {
         $javaSources += (Get-ChildItem -Recurse -Path "$coreSrcDir\*.java").FullName
     }
+    if (Test-Path $minivaultSrcDir) {
+        $javaSources += (Get-ChildItem -Recurse -Path "$minivaultSrcDir\*.java").FullName
+    }
     if (Test-Path $certSrcDir) {
         $javaSources += (Get-ChildItem -Recurse -Path "$certSrcDir\*.java").FullName
     }
@@ -231,6 +241,9 @@ if ($shouldRebuild) {
 
     if (Test-Path $coreResourcesDir) {
         Copy-Item -Recurse -Force -Path "$coreResourcesDir\*" -Destination $classesDir
+    }
+    if (Test-Path $minivaultResourcesDir) {
+        Copy-Item -Recurse -Force -Path "$minivaultResourcesDir\*" -Destination $classesDir
     }
     if (Test-Path $certResourcesDir) {
         Copy-Item -Recurse -Force -Path "$certResourcesDir\*" -Destination $classesDir

@@ -2,7 +2,7 @@ package org.objectspace.wsbrokerclient;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.objectspace.certmanager.config.LoaderType;
+import org.objectspace.certloader.config.LoaderType;
 import org.objectspace.wsbrokerclient.config.RESTConfig;
 import org.objectspace.wsbrokerclient.config.WSClientConfig;
 

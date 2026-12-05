@@ -22,7 +22,7 @@
   * **Local Processing**: Immediate tag validation and in-memory session logging.
   * **Relational Database**: Logging and querying via MySQL/MariaDB JDBC driver (`com.mysql.cj.jdbc.Driver`).
   * **HTTP / REST Webservice**: Real-time dispatching of scan payloads with optional HMAC-SHA256 JWT authorization tokens.
-  * **Client TLS / mTLS**: Seamless integration with `certmanager` for automated MiniVault certificate rotation.
+  * **Client TLS / mTLS**: Seamless integration with `certloader` for automated MiniVault certificate rotation.
 * **Firmware & Reader Configuration Tools**:
   * Direct GUI integration: Dedicated **MR102 Host-Mode** button in the toolbar to configure the reader in standard ISO Host Mode, including EEPROM write delays, automatic hardware system reset, and optional configuration backups.
   * Built-in scripts (`backup-firmware.ps1`, `restore-firmware.ps1`) to backup and restore full EEPROM/RAM hardware parameter sets.

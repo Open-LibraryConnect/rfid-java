@@ -11,8 +11,8 @@ import org.apache.commons.configuration2.XMLConfiguration;
 import org.apache.commons.configuration2.builder.FileBasedConfigurationBuilder;
 import org.apache.commons.configuration2.builder.fluent.Parameters;
 import org.apache.commons.configuration2.ex.ConfigurationException;
-import org.objectspace.certmanager.config.CertManagerConfig;
-import org.objectspace.certmanager.config.XmlConfigParser;
+import org.objectspace.certloader.config.CertManagerConfig;
+import org.objectspace.certloader.config.XmlConfigParser;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
