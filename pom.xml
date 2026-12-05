@@ -12,9 +12,6 @@
     <description>Modernized Library RFID Tools supporting FEIG SDK Gen3 (v7.1.0) and ISO 28560 / Finnish Data Model</description>
 
     <modules>
-        <module>minivaultclient</module>
-        <module>certloader</module>
-        <module>wsbrokerclient</module>
         <module>rfid-core</module>
         <module>rfid-headless</module>
     </modules>

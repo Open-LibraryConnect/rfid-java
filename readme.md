@@ -82,11 +82,10 @@ Library-RFID-Tools/
 │   └── install-feig-sdk.sh                  # Shell script to install FEIG SDK artifacts
 │
 ├── rfid-headless/                           # [CORE APPLICATION] Continuous Headless Daemon (Open-LibraryConnect WebSocket)
-├── rfid-core/                               # [LIBRARY] Shared Core Module (FEIG drivers, ISO 28560, scanning & debouncing)
-├── wsbrokerclient/                          # [LIBRARY] WebSocket Client with dynamic mTLS for Open-LibraryConnect / WSBroker
-├── certloader/                              # [LIBRARY] Dynamic TLS certificate loading
-└── minivaultclient/                         # [LIBRARY] MiniVault PKI client
+└── rfid-core/                               # [LIBRARY] Shared Core Module (FEIG drivers, ISO 28560, scanning & debouncing)
 ```
+
+> **Note**: The client communication and certificate management libraries (`wsbrokerclient`, `certloader`, and `minivaultclient`) are maintained in the separate repository [`client-java`](https://github.com/Open-LibraryConnect/client-java).
 
 ---
 
@@ -105,18 +104,10 @@ The foundational library shared across applications:
 * **Data Model**: ISO 28560 / Finnish Data Model encoding/decoding (`FinnishDataModel`, `FinnishDataModelOptionalBlock`).
 * **Processing & Dispatching**: `TagScanProcessor`, `WebserviceDispatcher`, HMAC-SHA256 `JwtGenerator`, and dynamic `UrlBuilder`.
 
-### 3. [WSBroker Client](wsbrokerclient/readme.md) (`wsbrokerclient`) — **Library**
-Asynchronous WebSocket, REST, and NTP client library used to connect to the **Open-LibraryConnect** WebSocket channel and WSBroker infrastructure:
-* **WebSocket Pub/Sub & Remote Actions**: Thread-safe event routing, auto-reconnect with exponential backoff, automated ping/pong heartbeats, and typed payload handling.
-* **Dynamic mTLS via `certloader`**: Seamless integration with `CertLoader` for automatic client certificate rotation and CA trust updates.
-* **NTP over WebSocket Time Sync**: RFC 5905 48-byte NTP synchronization over WebSocket with clock offset and round-trip latency calculations.
-* **Pure Library Footprint**: Free of GUI frameworks and database drivers for zero-overhead embedding in microservices and background daemons.
-
-### 4. Certificate Loader (`certloader`) and MiniVault Client (`minivaultclient`) — **Libraries**
-Automated dynamic certificate management, token lifecycle management, and zero-downtime hot-reloading for client and server certificates in Java:
-* **MiniVault PKI Integration**: Automatic token renewal (`/auth/token/get`, `/auth/token/create`), certificate issuance (`/cert/create`), and CA synchronization (`/cert/ca/pem`).
-* **Dynamic JSSE Components**: Custom `DynamicKeyManager`, `DynamicTrustManager`, and `DynamicSSLContext` enabling certificate rotation without JVM restarts.
-* **Pluggable Backends**: MiniVault PKI, local file polling (`FILE`), environment variables (`ENV`), and in-memory self-signed generation (`DEV`).
+### 3. External Client Libraries (`wsbrokerclient`, `certloader`, `minivaultclient`)
+Maintained under [`Open-LibraryConnect/client-java`](https://github.com/Open-LibraryConnect/client-java):
+* **WSBroker Client (`wsbrokerclient`)**: Asynchronous WebSocket, REST, and NTP client for the Open-LibraryConnect channel with automatic reconnect and event routing.
+* **CertLoader (`certloader`) & MiniVault Client (`minivaultclient`)**: Dynamic certificate loading, token lifecycle management, and zero-downtime hot-reloading for mTLS.
 
 ---
 
