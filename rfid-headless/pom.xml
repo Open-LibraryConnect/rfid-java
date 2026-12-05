@@ -34,6 +34,10 @@
             <artifactId>certloader</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.dataformat</groupId>
+            <artifactId>jackson-dataformat-toml</artifactId>
+        </dependency>
 
         <!-- FEIG SDK Gen3 Java 7.1.0 -->
         <dependency>

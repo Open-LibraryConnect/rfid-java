@@ -1,5 +1,8 @@
 package org.objectspace.wsbrokerclient.demo.wschat;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.dataformat.toml.TomlMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import org.objectspace.certloader.config.CertManagerConfig;
 import org.objectspace.certloader.config.DevConfig;
 import org.objectspace.certloader.config.LoaderType;
@@ -12,18 +15,21 @@ import org.w3c.dom.NodeList;
 
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
  * Configuration model for WSChat Native GUI application.
- * Parses wschat.xml documents with &lt;name&gt;, &lt;wsbroker&gt;, &lt;channels&gt;, &lt;clienttls&gt;, and &lt;gui&gt; sections.
+ * Parses wschat.toml or wschat.xml documents with name, wsbroker, channels, clienttls, and gui sections.
  */
 public class WSChatConfig {
 
     private static final Logger log = LoggerFactory.getLogger(WSChatConfig.class);
+    private static final TomlMapper TOML_MAPPER = (TomlMapper) new TomlMapper().registerModule(new JavaTimeModule());
 
     private String name = "test01";
     private String wsbroker = "https://localhost:8765";
@@ -44,26 +50,34 @@ public class WSChatConfig {
     }
 
     /**
-     * Loads WSChat configuration from XML file path.
+     * Loads WSChat configuration from file path (TOML or XML).
      */
     public static WSChatConfig load(String filePath) throws Exception {
-        File file = new File(filePath != null && !filePath.isBlank() ? filePath : "wschat.xml");
-        if (!file.exists()) {
-            // Check in parent, subfolder, or resources
-            File candidate = new File("../" + file.getName());
-            if (candidate.exists()) {
-                file = candidate;
-            } else {
-                File subCandidate = new File("wsbrokerclient/" + file.getName());
-                if (subCandidate.exists()) {
-                    file = subCandidate;
+        File file = null;
+        if (filePath != null && !filePath.isBlank()) {
+            file = new File(filePath);
+        }
+        if (file == null || !file.exists()) {
+            String[] candidates = new String[] {
+                    "wschat.toml",
+                    "wschat.xml",
+                    "../wschat.toml",
+                    "../wschat.xml",
+                    "wsbrokerclient/wschat.toml",
+                    "wsbrokerclient/wschat.xml"
+            };
+            for (String candidatePath : candidates) {
+                File candidate = new File(candidatePath);
+                if (candidate.exists()) {
+                    file = candidate;
+                    break;
                 }
             }
         }
-        if (!file.exists()) {
-            log.warn("Configuration file not found: {}, using default configuration", file.getAbsolutePath());
+        if (file == null || !file.exists()) {
+            log.warn("Configuration file not found, using default configuration");
             WSChatConfig defaultConfig = new WSChatConfig();
-            defaultConfig.setConfigFilePath(file.getAbsolutePath());
+            defaultConfig.setConfigFilePath(file != null ? file.getAbsolutePath() : "wschat.toml");
             return defaultConfig;
         }
 
@@ -71,9 +85,57 @@ public class WSChatConfig {
     }
 
     /**
-     * Loads WSChat configuration from XML file.
+     * Loads WSChat configuration from file (auto-detects TOML or XML).
      */
     public static WSChatConfig load(File file) throws Exception {
+        String fileName = file.getName().toLowerCase();
+        if (fileName.endsWith(".toml")) {
+            return loadFromToml(file);
+        }
+        if (fileName.endsWith(".xml")) {
+            return loadFromXml(file);
+        }
+        try {
+            return loadFromToml(file);
+        } catch (Exception tomlEx) {
+            try {
+                return loadFromXml(file);
+            } catch (Exception xmlEx) {
+                throw new IllegalArgumentException("Failed to parse configuration file " + file.getAbsolutePath() + " as TOML or XML", tomlEx);
+            }
+        }
+    }
+
+    /**
+     * Loads WSChat configuration from a TOML string.
+     */
+    public static WSChatConfig loadFromToml(String toml) throws Exception {
+        JsonNode root = TOML_MAPPER.readTree(toml);
+        return parseJsonNode(root);
+    }
+
+    /**
+     * Loads WSChat configuration from a TOML file.
+     */
+    public static WSChatConfig loadFromToml(File file) throws Exception {
+        JsonNode root = TOML_MAPPER.readTree(file);
+        WSChatConfig config = parseJsonNode(root);
+        config.setConfigFilePath(file.getAbsolutePath());
+        return config;
+    }
+
+    /**
+     * Loads WSChat configuration from a TOML InputStream.
+     */
+    public static WSChatConfig loadFromToml(InputStream is) throws Exception {
+        JsonNode root = TOML_MAPPER.readTree(is);
+        return parseJsonNode(root);
+    }
+
+    /**
+     * Loads WSChat configuration from XML file.
+     */
+    public static WSChatConfig loadFromXml(File file) throws Exception {
         DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
         factory.setNamespaceAware(false);
         DocumentBuilder builder = factory.newDocumentBuilder();
@@ -85,15 +147,85 @@ public class WSChatConfig {
     }
 
     /**
-     * Loads WSChat configuration from an InputStream.
+     * Loads WSChat configuration from an InputStream (auto-detects XML / TOML).
      */
     public static WSChatConfig load(InputStream is) throws Exception {
-        DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-        factory.setNamespaceAware(false);
-        DocumentBuilder builder = factory.newDocumentBuilder();
-        Document doc = builder.parse(is);
+        byte[] bytes = is.readAllBytes();
+        String content = new String(bytes, StandardCharsets.UTF_8).trim();
+        if (content.startsWith("<")) {
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            factory.setNamespaceAware(false);
+            DocumentBuilder builder = factory.newDocumentBuilder();
+            Document doc = builder.parse(new ByteArrayInputStream(bytes));
+            return parseDocument(doc);
+        }
+        return loadFromToml(content);
+    }
 
-        return parseDocument(doc);
+    private static WSChatConfig parseJsonNode(JsonNode root) throws Exception {
+        WSChatConfig config = new WSChatConfig();
+        if (root == null || root.isNull() || root.isMissingNode()) {
+            return config;
+        }
+
+        // 1. Name
+        if (root.has("name") && !root.get("name").asText().isBlank()) {
+            config.setName(root.get("name").asText().trim());
+        }
+
+        // 2. WSBroker Endpoint
+        if (root.has("wsbroker") && !root.get("wsbroker").asText().isBlank()) {
+            config.setWsbroker(root.get("wsbroker").asText().trim());
+        } else if (root.has("endpoint") && !root.get("endpoint").asText().isBlank()) {
+            config.setWsbroker(root.get("endpoint").asText().trim());
+        } else if (root.has("url") && !root.get("url").asText().isBlank()) {
+            config.setWsbroker(root.get("url").asText().trim());
+        }
+
+        // 3. Channels
+        if (root.has("channels") && root.get("channels").isArray()) {
+            List<String> chList = new ArrayList<>();
+            for (JsonNode ch : root.get("channels")) {
+                if (ch != null && !ch.asText().isBlank()) {
+                    chList.add(ch.asText().trim());
+                }
+            }
+            if (!chList.isEmpty()) {
+                config.setChannels(chList);
+            }
+        }
+
+        // 4. ClientTLS
+        if (root.has("clienttls") || root.has("client_tls") || root.has("tls")) {
+            JsonNode tlsNode = root.has("clienttls") ? root.get("clienttls")
+                    : (root.has("client_tls") ? root.get("client_tls") : root.get("tls"));
+            String tlsToml = TOML_MAPPER.writeValueAsString(tlsNode);
+            CertManagerConfig tlsCfg = org.objectspace.certloader.CertManager.loadConfigFromToml(tlsToml);
+            config.setClientTls(tlsCfg);
+        }
+
+        // 5. GUI & Window
+        if (root.has("gui") || root.has("inventory")) {
+            JsonNode guiNode = root.has("gui") ? root.get("gui") : root.get("inventory");
+            if (guiNode.has("theme")) {
+                config.setTheme(guiNode.get("theme").asText().trim().toLowerCase());
+            }
+            JsonNode winNode = guiNode.has("window") ? guiNode.get("window") : guiNode;
+            if (winNode.has("posx") || winNode.has("pos_x")) {
+                config.setPosX(winNode.has("posx") ? winNode.get("posx").asInt() : winNode.get("pos_x").asInt());
+            }
+            if (winNode.has("posy") || winNode.has("pos_y")) {
+                config.setPosY(winNode.has("posy") ? winNode.get("posy").asInt() : winNode.get("pos_y").asInt());
+            }
+            if (winNode.has("width") || winNode.has("window_width")) {
+                config.setWidth(winNode.has("width") ? winNode.get("width").asInt() : winNode.get("window_width").asInt());
+            }
+            if (winNode.has("height") || winNode.has("window_height")) {
+                config.setHeight(winNode.has("height") ? winNode.get("height").asInt() : winNode.get("window_height").asInt());
+            }
+        }
+
+        return config;
     }
 
     private static WSChatConfig parseDocument(Document doc) {

@@ -724,4 +724,146 @@ public class HeadlessConfigHelperTest {
         BaseConfiguration singleEnabled = new BaseConfiguration();
         assertTrue(HeadlessConfigHelper.getReaderConfigs(singleEnabled).get(0).isEnabled());
     }
+
+    @Test
+    @DisplayName("Test loading TOML configuration and Go-compatible structures")
+    public void testTomlConfigurationAndGoCompatibility() throws Exception {
+        String toml = """
+                name = "mediathek:rfidreader:01"
+                wsbroker = "https://localhost:8765"
+                channels = ["rfid", "all", "intern"]
+                numblocks = 12
+                debounce_ms = 20000
+                sleep_ms = 300
+
+                [clienttls]
+                type = "minivault"
+
+                [clienttls.minivault]
+                baseurl = "https://minivault.grpc-system.k8s.ub.unibas.ch/api/v1"
+                parenttoken = "pa.22f09dfd1cbfbe9f.c17b29cb2b730533"
+                tokentype = "client_cert"
+                tokenpolicies = ["wsbroker.client"]
+                certtype = "client_cert"
+                uris = [
+                    "wsbroker:client:mediathek:rfidreader:01",
+                    "wsbroker:channel:rfid"
+                ]
+                ca = ["certs/minivault.ca.pem"]
+                usesystempool = false
+
+                [[readers]]
+                id = "reader-01"
+                device_id = "52E688"
+                type = "usb"
+                readonly = false
+                enabled = true
+                debounce_ms = 20000
+                sleep_ms = 300
+                numblocks = 12
+                channels = ["rfid", "rfid:reader-01"]
+
+                [[readers]]
+                id = "gate-01"
+                type = "tcp"
+                host = "192.168.1.150"
+                port = "10001"
+                mode = "buffered"
+                autoconfig = false
+                gate_enabled = true
+                gate_poll_interval_ms = 30000
+                buffer_poll_interval_ms = 300
+                readonly = true
+                enabled = true
+                channels = ["gates", "rfid:gate-01"]
+
+                [webservice]
+                active = true
+                client_id = "1"
+                target_url = "https://inventory.sammlung.cc/inventory?clientid=1"
+                http_method = "POST"
+                jwt_key = "secret"
+                debug_mode = false
+
+                [database]
+                active = false
+                dsn = "jdbc:mysql://localhost/rfid?user=rfid&password=XXX"
+                driver = "com.mysql.cj.jdbc.Driver"
+
+                [gui]
+                theme = "system"
+
+                [gui.window]
+                posx = 100
+                posy = 100
+                width = 1150
+                height = 700
+                """;
+
+        XMLConfiguration config = HeadlessConfigHelper.loadTomlConfiguration(toml);
+        assertNotNull(config);
+
+        assertEquals("mediathek:rfidreader:01", HeadlessConfigHelper.getClientName(config));
+        assertEquals("https://localhost:8765", HeadlessConfigHelper.getWsBrokerEndpoint(config));
+        assertTrue(HeadlessConfigHelper.isWsBrokerActive(config));
+        assertEquals(12, HeadlessConfigHelper.getNumBlocks(config));
+        assertEquals(20000, HeadlessConfigHelper.getDebounceMillis(config));
+        assertEquals(300, HeadlessConfigHelper.getSleepInterval(config));
+        assertTrue(HeadlessConfigHelper.getChannels(config).containsAll(java.util.List.of("rfid", "all", "intern")));
+
+        var readers = HeadlessConfigHelper.getReaderConfigs(config);
+        assertEquals(2, readers.size());
+
+        HeadlessReaderConfig r1 = readers.get(0);
+        assertEquals("reader-01", r1.getReaderId());
+        assertEquals("52E688", r1.getDeviceId());
+        assertEquals("usb", r1.getType());
+        assertFalse(r1.isReadOnly());
+        assertTrue(r1.isEnabled());
+        assertEquals(20000, r1.getDebounceMillis());
+        assertEquals(300, r1.getSleepInterval());
+        assertEquals(12, r1.getNumBlocks());
+        assertTrue(r1.getChannels().containsAll(java.util.List.of("rfid", "rfid:reader-01")));
+
+        HeadlessReaderConfig r2 = readers.get(1);
+        assertEquals("gate-01", r2.getReaderId());
+        assertEquals("tcp", r2.getType());
+        assertEquals("192.168.1.150", r2.getHost());
+        assertEquals("10001", r2.getPort());
+        assertEquals("buffered", r2.getOperatingMode());
+        assertTrue(r2.isGateEnabled());
+        assertEquals(30000, r2.getGatePollInterval());
+        assertEquals(300, r2.getBufferPollInterval());
+        assertTrue(r2.isReadOnly());
+        assertTrue(r2.isEnabled());
+        assertTrue(r2.getChannels().containsAll(java.util.List.of("gates", "rfid:gate-01")));
+
+        // ClientTLS parsing from TOML
+        var tlsCfg = HeadlessConfigHelper.getClientTlsConfig(toml);
+        assertNotNull(tlsCfg);
+        assertEquals(org.objectspace.certloader.config.LoaderType.MINIVAULT, tlsCfg.getType());
+        assertNotNull(tlsCfg.getVault());
+        assertEquals("https://minivault.grpc-system.k8s.ub.unibas.ch/api/v1", tlsCfg.getVault().getBaseUrl());
+        assertEquals("pa.22f09dfd1cbfbe9f.c17b29cb2b730533", tlsCfg.getVault().getParentToken());
+    }
+
+    @Test
+    @DisplayName("Test loading root inventory.toml file")
+    public void testLoadRootInventoryToml() throws Exception {
+        File f = new File("inventory.toml");
+        if (!f.exists()) {
+            f = new File("../inventory.toml");
+        }
+        if (f.exists()) {
+            XMLConfiguration config = HeadlessConfigHelper.loadConfiguration(f.getAbsolutePath());
+            assertNotNull(config);
+            assertEquals("mediathek:rfidreader:01", HeadlessConfigHelper.getClientName(config));
+            assertEquals("https://localhost:8765", HeadlessConfigHelper.getWsBrokerEndpoint(config));
+            assertTrue(HeadlessConfigHelper.isWsBrokerActive(config));
+
+            var readers = HeadlessConfigHelper.getReaderConfigs(config);
+            assertFalse(readers.isEmpty());
+            assertEquals("reader-01", readers.get(0).getReaderId());
+        }
+    }
 }

@@ -1,0 +1,43 @@
+# ==============================================================================
+# Library RFID Tools - RFID Headless Configuration Template (TOML)
+# Compatible with Go cloud/certloader/v2 and barcode-headless configuration model
+# ==============================================================================
+
+name = "mediathek:rfidreader:01"
+wsbroker = "https://websocket-broker.k8s-tls.ub.unibas.ch"
+channels = ["mediathek01", "rfid"]
+
+# Global scanning defaults
+numblocks = 12
+debounce_ms = 20000
+sleep_ms = 300
+
+# Client TLS / mTLS configuration with dynamic certificate loading via certloader (minivault, file, env, dev)
+[clienttls]
+type = "minivault"
+
+[clienttls.minivault]
+baseurl = "https://minivault.grpc-system.k8s.ub.unibas.ch/api/v1"
+parenttoken = "%%PARENT_TOKEN%%"
+tokentype = "client_cert"
+tokenpolicies = ["wsbroker.client"]
+certtype = "client_cert"
+uris = [
+    "wsbroker:client:mediathek:rfidreader:01",
+    "wsbroker:channel:mediathek01",
+    "wsbroker:channel:rfid"
+]
+ca = ["certs/minivault.ca.pem"]
+usesystempool = false
+
+# FEIG RFID Readers Configuration (Multiple readers can be configured)
+[[readers]]
+id = "reader-01"
+device_id = "52E688"
+type = "usb"                  # "usb" or "tcp"
+readonly = false
+enabled = true
+debounce_ms = 20000
+sleep_ms = 300
+numblocks = 12
+channels = ["rfid", "rfid:reader-01"]

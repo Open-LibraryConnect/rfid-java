@@ -1,9 +1,13 @@
 package org.objectspace.rfid.headless;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.dataformat.toml.TomlMapper;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import org.apache.commons.configuration2.AbstractConfiguration;
 import org.apache.commons.configuration2.Configuration;
 import org.apache.commons.configuration2.HierarchicalConfiguration;
@@ -11,6 +15,7 @@ import org.apache.commons.configuration2.XMLConfiguration;
 import org.apache.commons.configuration2.builder.FileBasedConfigurationBuilder;
 import org.apache.commons.configuration2.builder.fluent.Parameters;
 import org.apache.commons.configuration2.ex.ConfigurationException;
+import org.objectspace.certloader.CertManager;
 import org.objectspace.certloader.config.CertManagerConfig;
 import org.objectspace.certloader.config.XmlConfigParser;
 import org.slf4j.Logger;
@@ -18,60 +23,272 @@ import org.slf4j.LoggerFactory;
 
 /**
  * Helper class for loading and accessing configuration for rfid-headless.
- * Gracefully ignores GUI-specific elements in inventory.xml.
+ * Supports both TOML (inventory.toml, compatible with Go cloud/certloader/v2) and legacy XML (inventory.xml).
  */
 public class HeadlessConfigHelper {
 
 	private static final Logger logger = LoggerFactory.getLogger(HeadlessConfigHelper.class);
 
-	public static final String DEFAULT_CONFIG_FILE = "inventory.xml";
+	public static final String DEFAULT_CONFIG_FILE_TOML = "inventory.toml";
+	public static final String DEFAULT_CONFIG_FILE_XML = "inventory.xml";
+	public static final String DEFAULT_CONFIG_FILE = DEFAULT_CONFIG_FILE_TOML;
 	public static final int DEFAULT_SLEEP_INTERVAL_MS = 300;
 	public static final int DEFAULT_NUM_BLOCKS = 12;
 	public static final long DEFAULT_DEBOUNCE_MILLIS = 3000L;
 	public static final String DEFAULT_CLIENT_NAME = "test-java";
 
 	/**
-	 * Loads configuration from the given file path or default inventory.xml.
+	 * Loads configuration from the given file path or auto-detected inventory.toml / inventory.xml.
 	 */
 	public static XMLConfiguration loadConfiguration(String configFilePath) throws ConfigurationException {
 		String targetPath = configFilePath;
 		if (targetPath == null || targetPath.trim().isEmpty()) {
-			targetPath = System.getProperty("config.file", DEFAULT_CONFIG_FILE);
+			targetPath = System.getProperty("config.file", null);
 		}
 
-		File file = new File(targetPath);
-		if (!file.exists()) {
-			if (DEFAULT_CONFIG_FILE.equals(targetPath)) {
-				File parentFile = new File("..", DEFAULT_CONFIG_FILE);
-				File headlessFile = new File("rfid-headless", DEFAULT_CONFIG_FILE);
-				File rfidFile = new File("rfid-inventory", DEFAULT_CONFIG_FILE);
-				if (parentFile.exists()) {
-					file = parentFile;
-					targetPath = parentFile.getPath();
-				} else if (headlessFile.exists()) {
-					file = headlessFile;
-					targetPath = headlessFile.getPath();
-				} else if (rfidFile.exists()) {
-					file = rfidFile;
-					targetPath = rfidFile.getPath();
+		File file = null;
+		if (targetPath != null && !targetPath.trim().isEmpty()) {
+			file = new File(targetPath);
+		}
+
+		if (file == null || !file.exists()) {
+			String[] candidateNames = new String[] {
+					"inventory.toml",
+					"inventory.xml",
+					"../inventory.toml",
+					"../inventory.xml",
+					"rfid-headless/inventory.toml",
+					"rfid-headless/inventory.xml",
+					"rfid-inventory/inventory.toml",
+					"rfid-inventory/inventory.xml"
+			};
+			for (String candidate : candidateNames) {
+				File f = new File(candidate);
+				if (f.exists()) {
+					file = f;
+					targetPath = f.getPath();
+					break;
 				}
 			}
 		}
 
-		if (!file.exists()) {
-			logger.warn("Configuration file '{}' not found, falling back to default XML configuration.", targetPath);
+		if (file == null || !file.exists()) {
+			logger.warn("Configuration file not found, falling back to default XML configuration builder for '{}'.", targetPath != null ? targetPath : DEFAULT_CONFIG_FILE_XML);
+			targetPath = targetPath != null ? targetPath : DEFAULT_CONFIG_FILE_XML;
+			file = new File(targetPath);
 		} else {
 			logger.info("Loading configuration from '{}'", file.getAbsolutePath());
 		}
 
-		Parameters params = new Parameters();
-		FileBasedConfigurationBuilder<XMLConfiguration> builder =
-				new FileBasedConfigurationBuilder<>(XMLConfiguration.class)
-						.configure(params.xml().setFileName(targetPath));
+		if (file.exists() && file.getName().toLowerCase().endsWith(".toml")) {
+			return loadTomlConfiguration(file);
+		}
 
-		XMLConfiguration config = builder.getConfiguration();
-		config.setProperty("config.file.path", file.getAbsolutePath());
-		return config;
+		try {
+			Parameters params = new Parameters();
+			FileBasedConfigurationBuilder<XMLConfiguration> builder =
+					new FileBasedConfigurationBuilder<>(XMLConfiguration.class)
+							.configure(params.xml().setFileName(targetPath));
+
+			XMLConfiguration config = builder.getConfiguration();
+			config.setProperty("config.file.path", file.getAbsolutePath());
+			return config;
+		} catch (ConfigurationException e) {
+			if (file.exists()) {
+				try {
+					return loadTomlConfiguration(file);
+				} catch (Exception tomlEx) {
+					throw e;
+				}
+			}
+			throw e;
+		}
+	}
+
+	/**
+	 * Loads configuration from a TOML file into an XMLConfiguration.
+	 */
+	public static XMLConfiguration loadTomlConfiguration(File file) throws ConfigurationException {
+		try {
+			TomlMapper mapper = new TomlMapper();
+			JsonNode root = mapper.readTree(file);
+			XMLConfiguration config = new XMLConfiguration();
+			populateFromNode(config, "", root);
+			config.setProperty("config.file.path", file.getAbsolutePath());
+			return config;
+		} catch (Exception e) {
+			throw new ConfigurationException("Failed to load TOML configuration from " + file.getAbsolutePath(), e);
+		}
+	}
+
+	/**
+	 * Loads configuration from a TOML string into an XMLConfiguration.
+	 */
+	public static XMLConfiguration loadTomlConfiguration(String tomlContent) throws ConfigurationException {
+		try {
+			TomlMapper mapper = new TomlMapper();
+			JsonNode root = mapper.readTree(tomlContent);
+			XMLConfiguration config = new XMLConfiguration();
+			populateFromNode(config, "", root);
+			return config;
+		} catch (Exception e) {
+			throw new ConfigurationException("Failed to parse TOML configuration content", e);
+		}
+	}
+
+	private static void populateFromNode(XMLConfiguration config, String prefix, JsonNode node) {
+		if (node == null || node.isNull() || node.isMissingNode()) {
+			return;
+		}
+
+		if (node.isObject()) {
+			Iterator<Map.Entry<String, JsonNode>> fields = node.fields();
+			while (fields.hasNext()) {
+				Map.Entry<String, JsonNode> entry = fields.next();
+				String field = entry.getKey();
+				JsonNode child = entry.getValue();
+
+				if ("readers".equalsIgnoreCase(field) && child.isArray()) {
+					int idx = 0;
+					for (JsonNode rNode : child) {
+						String rPrefix = "readers.reader(" + idx + ").";
+						populateReaderEntry(config, rPrefix, rNode);
+						if (idx == 0) {
+							populateReaderEntry(config, "readers.reader.", rNode);
+						}
+						idx++;
+					}
+					continue;
+				}
+
+				if ("channels".equalsIgnoreCase(field) && child.isArray()) {
+					for (JsonNode ch : child) {
+						if (ch != null && !ch.asText().isBlank()) {
+							String chStr = ch.asText().trim();
+							config.addProperty(prefix + "channels.channel", chStr);
+							config.addProperty(prefix + "wsbroker.channels.channel", chStr);
+							config.addProperty(prefix + "channels", chStr);
+						}
+					}
+					continue;
+				}
+
+				if (("debounce_ms".equalsIgnoreCase(field) || "debounce".equalsIgnoreCase(field)) && prefix.isEmpty()) {
+					config.setProperty("debounce", child.asLong());
+					config.setProperty("debounce_ms", child.asLong());
+					continue;
+				}
+
+				if (("sleep_ms".equalsIgnoreCase(field) || "sleep".equalsIgnoreCase(field)) && prefix.isEmpty()) {
+					config.setProperty("sleep", child.asInt());
+					config.setProperty("sleep_ms", child.asInt());
+					config.setProperty("inventory.sleep", child.asInt());
+					continue;
+				}
+
+				if (child.isObject()) {
+					populateFromNode(config, prefix + field + ".", child);
+				} else if (child.isArray()) {
+					for (JsonNode arrItem : child) {
+						if (arrItem.isObject()) {
+							populateFromNode(config, prefix + field + ".", arrItem);
+						} else {
+							config.addProperty(prefix + field, arrItem.asText());
+						}
+					}
+				} else if (child.isBoolean()) {
+					config.setProperty(prefix + field, child.asBoolean());
+				} else if (child.isInt()) {
+					config.setProperty(prefix + field, child.asInt());
+				} else if (child.isLong()) {
+					config.setProperty(prefix + field, child.asLong());
+				} else if (child.isDouble()) {
+					config.setProperty(prefix + field, child.asDouble());
+				} else {
+					config.setProperty(prefix + field, child.asText());
+				}
+			}
+		}
+	}
+
+	private static void populateReaderEntry(XMLConfiguration config, String prefix, JsonNode rNode) {
+		if (rNode == null || !rNode.isObject()) {
+			return;
+		}
+		Iterator<Map.Entry<String, JsonNode>> fields = rNode.fields();
+		while (fields.hasNext()) {
+			Map.Entry<String, JsonNode> entry = fields.next();
+			String key = entry.getKey();
+			JsonNode val = entry.getValue();
+
+			if ("channels".equalsIgnoreCase(key) && val.isArray()) {
+				for (JsonNode ch : val) {
+					if (ch != null && !ch.asText().isBlank()) {
+						config.addProperty(prefix + "channels.channel", ch.asText().trim());
+					}
+				}
+				continue;
+			}
+
+			if (val.isBoolean()) {
+				config.setProperty(prefix + key, val.asBoolean());
+			} else if (val.isInt()) {
+				config.setProperty(prefix + key, val.asInt());
+			} else if (val.isLong()) {
+				config.setProperty(prefix + key, val.asLong());
+			} else if (val.isDouble()) {
+				config.setProperty(prefix + key, val.asDouble());
+			} else {
+				config.setProperty(prefix + key, val.asText());
+			}
+
+			// Map aliases for FEIG compatibility
+			if ("device_id".equalsIgnoreCase(key) || "id".equalsIgnoreCase(key)) {
+				config.setProperty(prefix + "feig.id", val.asText());
+				config.setProperty(prefix + "device.feig.id", val.asText());
+			}
+			if ("type".equalsIgnoreCase(key) || "device_type".equalsIgnoreCase(key)) {
+				config.setProperty(prefix + "feig.type", val.asText());
+				config.setProperty(prefix + "device.feig.type", val.asText());
+			}
+			if ("host".equalsIgnoreCase(key)) {
+				config.setProperty(prefix + "feig.host", val.asText());
+			}
+			if ("port".equalsIgnoreCase(key)) {
+				config.setProperty(prefix + "feig.port", val.asText());
+			}
+			if ("mode".equalsIgnoreCase(key)) {
+				config.setProperty(prefix + "feig.mode", val.asText());
+			}
+			if ("debounce_ms".equalsIgnoreCase(key) || "debounce".equalsIgnoreCase(key)) {
+				config.setProperty(prefix + "debounce", val.asLong());
+			}
+			if ("sleep_ms".equalsIgnoreCase(key) || "sleep".equalsIgnoreCase(key)) {
+				config.setProperty(prefix + "sleep", val.asInt());
+				config.setProperty(prefix + "feig.sleep", val.asInt());
+			}
+			if ("read_only".equalsIgnoreCase(key) || "readonly".equalsIgnoreCase(key)) {
+				config.setProperty(prefix + "readonly", val.asBoolean());
+			}
+			if ("gate_enabled".equalsIgnoreCase(key)) {
+				config.setProperty(prefix + "feig.gate.enabled", val.asBoolean());
+			}
+			if ("gate_poll_interval_ms".equalsIgnoreCase(key) || "gate_poll_interval".equalsIgnoreCase(key)) {
+				config.setProperty(prefix + "feig.gate.pollinterval", val.asInt());
+			}
+			if ("buffer_poll_interval_ms".equalsIgnoreCase(key) || "buffer_poll_interval".equalsIgnoreCase(key)) {
+				config.setProperty(prefix + "feig.buffer.pollinterval", val.asInt());
+			}
+			if ("configfile".equalsIgnoreCase(key) || "config_file".equalsIgnoreCase(key)) {
+				config.setProperty(prefix + "feig.configfile", val.asText());
+			}
+			if ("restoreconfig".equalsIgnoreCase(key) || "restore_config".equalsIgnoreCase(key)) {
+				config.setProperty(prefix + "feig.restoreconfig", val.asText());
+			}
+			if ("autoconfig".equalsIgnoreCase(key) || "auto_config".equalsIgnoreCase(key)) {
+				config.setProperty(prefix + "feig.autoconfig", val.asBoolean());
+			}
+		}
 	}
 
 	public static int getSleepInterval(AbstractConfiguration config) {
@@ -195,12 +412,12 @@ public class HeadlessConfigHelper {
 			File f = new File(filePath);
 			if (f.exists()) {
 				try {
-					return XmlConfigParser.parse(f);
+					return CertManager.loadConfigFromFile(f);
 				} catch (IllegalArgumentException e) {
-					logger.debug("No <clienttls> block found in configuration file: {}", e.getMessage());
+					logger.debug("No <clienttls> / [clienttls] block found in configuration file: {}", e.getMessage());
 					return null;
 				} catch (Exception e) {
-					logger.warn("Failed to parse <clienttls> from {}: {}", filePath, e.getMessage());
+					logger.warn("Failed to parse clienttls from {}: {}", filePath, e.getMessage());
 					return null;
 				}
 			}
@@ -208,26 +425,30 @@ public class HeadlessConfigHelper {
 		return null;
 	}
 
-	public static CertManagerConfig getClientTlsConfig(File xmlFile) {
-		if (xmlFile == null || !xmlFile.exists()) {
+	public static CertManagerConfig getClientTlsConfig(File file) {
+		if (file == null || !file.exists()) {
 			return null;
 		}
 		try {
-			return XmlConfigParser.parse(xmlFile);
+			return CertManager.loadConfigFromFile(file);
 		} catch (Exception e) {
-			logger.warn("Failed to parse <clienttls> from file {}: {}", xmlFile.getAbsolutePath(), e.getMessage());
+			logger.warn("Failed to parse clienttls from file {}: {}", file.getAbsolutePath(), e.getMessage());
 			return null;
 		}
 	}
 
-	public static CertManagerConfig getClientTlsConfig(String xmlContent) {
-		if (xmlContent == null || xmlContent.isBlank()) {
+	public static CertManagerConfig getClientTlsConfig(String content) {
+		if (content == null || content.isBlank()) {
 			return null;
 		}
 		try {
-			return XmlConfigParser.parse(xmlContent);
+			if (content.trim().startsWith("<")) {
+				return XmlConfigParser.parse(content);
+			} else {
+				return CertManager.loadConfigFromToml(content);
+			}
 		} catch (Exception e) {
-			logger.warn("Failed to parse <clienttls> from XML content: {}", e.getMessage());
+			logger.warn("Failed to parse clienttls from content: {}", e.getMessage());
 			return null;
 		}
 	}

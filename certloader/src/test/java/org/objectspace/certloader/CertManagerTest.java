@@ -49,6 +49,51 @@ class CertManagerTest {
     }
 
     @Test
+    void testLoadConfigFromToml() throws Exception {
+        String toml = """
+                [clienttls]
+                type = "minivault"
+
+                [clienttls.minivault]
+                baseurl = "https://minivault.grpc-system.k8s.ub.unibas.ch/api/v1"
+                parenttoken = "pa.22f09dfd1cbfbe9f.c17b29cb2b730533"
+                tokentype = "client_cert"
+                tokenpolicies = ["wsbroker.client"]
+                certtype = "client_cert"
+                uris = ["wsbroker:client:mediathek:rfidreader:01", "wsbroker:channel:mediathek01"]
+                ca = ["certs/minivault.ca.pem"]
+                usesystempool = false
+                """;
+
+        CertManagerConfig config = CertManager.loadConfigFromToml(toml);
+        assertThat(config).isNotNull();
+        assertThat(config.getType()).isEqualTo(LoaderType.MINIVAULT);
+        assertThat(config.getVault()).isNotNull();
+        assertThat(config.getVault().getBaseUrl()).isEqualTo("https://minivault.grpc-system.k8s.ub.unibas.ch/api/v1");
+        assertThat(config.getVault().getParentToken()).isEqualTo("pa.22f09dfd1cbfbe9f.c17b29cb2b730533");
+        assertThat(config.getVault().getUris()).containsExactly("wsbroker:client:mediathek:rfidreader:01", "wsbroker:channel:mediathek01");
+        assertThat(config.getVault().getCa()).containsExactly("certs/minivault.ca.pem");
+        assertThat(config.getVault().isUseSystemPool()).isFalse();
+    }
+
+    @Test
+    void testLoadDirectConfigFromToml() throws Exception {
+        String toml = """
+                type = "dev"
+                [dev]
+                commonname = "test-reader"
+                uris = ["spiffe://ub.unibas.ch/test"]
+                """;
+
+        CertManagerConfig config = CertManager.loadConfigFromToml(toml);
+        assertThat(config).isNotNull();
+        assertThat(config.getType()).isEqualTo(LoaderType.DEV);
+        assertThat(config.getDev()).isNotNull();
+        assertThat(config.getDev().getCommonName()).isEqualTo("test-reader");
+        assertThat(config.getDev().getUris()).containsExactly("spiffe://ub.unibas.ch/test");
+    }
+
+    @Test
     void testCreateDevClientLoaderFromConfig() {
         CertManagerConfig config = CertManagerConfig.builder()
                 .type(LoaderType.DEV)

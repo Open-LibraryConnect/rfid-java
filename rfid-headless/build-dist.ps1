@@ -356,6 +356,12 @@ foreach ($currentTarget in $targetsToBuild) {
     }
 
     # Copy common configuration & docs
+    if (Test-Path (Join-Path $repoRoot "inventory.toml")) {
+        Copy-Item (Join-Path $repoRoot "inventory.toml") (Join-Path $stagingDir "inventory.toml") -Force
+    }
+    if (Test-Path (Join-Path $moduleRoot "inventory.toml")) {
+        Copy-Item (Join-Path $moduleRoot "inventory.toml") (Join-Path $stagingDir "inventory.toml") -Force
+    }
     if (Test-Path (Join-Path $moduleRoot "inventory.xml")) {
         Copy-Item (Join-Path $moduleRoot "inventory.xml") (Join-Path $stagingDir "inventory.xml") -Force
     }

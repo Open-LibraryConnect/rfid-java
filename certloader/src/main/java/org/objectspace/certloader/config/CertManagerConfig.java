@@ -15,6 +15,7 @@ import java.time.Duration;
 public class CertManagerConfig {
 
     @JsonProperty("type")
+    @JsonDeserialize(using = LoaderType.LoaderTypeDeserializer.class)
     private LoaderType type = LoaderType.MINIVAULT;
 
     @JsonProperty("minivault")
