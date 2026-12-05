@@ -3,6 +3,7 @@
 *.ndef
 # *.xml
 *.log
+*.toml
 *.ser
 bin/
 dll/
