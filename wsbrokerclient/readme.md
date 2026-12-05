@@ -357,19 +357,12 @@ try (WSBrokerClient client = WSBroker.createClient(config)) {
   - **`rest`**:
     - `RESTClient`: WSBroker REST management client using `HttpClient`.
     - `PublishRequest`, `PublishResponse`, `ChannelInfo`: Data transfer objects.
-  - **`demo.wschat`**:
-    - `WSChat`: Main application launcher for the native GUI demo.
-    - `WSChatModernFrame`: Modern Swing + FlatLaf UI with dark/light themes, KPI cards, live channel switching, and real-time logs.
-    - `WSChatClient`: Controller connecting `WSBrokerClient` with `MessageStore` and UI callbacks.
-    - `WSChatConfig`: XML configuration parser supporting `wschat.xml`.
-    - `MessageStore`: Thread-safe observable in-memory message and channel store.
-    - `ChatMessage`: Data model for channel chat messages.
 
 ---
 
-## Native GUI Demo Application (`WSChat`)
+## Native GUI Demo Application (`wsbroker-demo`)
 
-The `wsbrokerclient` module includes a native desktop GUI demo application (`org.objectspace.wsbrokerclient.demo.wschat.WSChat`) based on **FlatLaf Swing**, built upon the exact same modern frontend architecture as `rfid-inventory`.
+An interactive native desktop GUI chat application (`org.objectspace.wsbrokerclient.demo.wschat.WSChat`) based on **FlatLaf Swing** is provided in the **`wsbroker-demo`** module.
 
 ### Features of the Native GUI
 - **FlatLaf Modern Design System**: Responsive layout with automatic Windows / OS Dark Mode detection and live runtime theme switching.
@@ -377,11 +370,11 @@ The `wsbrokerclient` module includes a native desktop GUI demo application (`org
 - **Dynamic Channel Management**: Seamlessly switch active channels and dynamically subscribe to new channels (`#all`, `#intern`, etc.) at runtime.
 - **Live Search & Filter**: Real-time message filtering by keyword or sender.
 - **Live Event Log & Security Inspector**: Real-time console displaying raw WebSocket frames, NTP latency measurements, and dynamic mTLS certificate metadata from `certloader`.
-- **XML Configuration (`wschat.xml`)**: Configured via XML directly corresponding to the Go `wschat.toml` format.
+- **Configuration**: Configured via XML or TOML.
 
 ```mermaid
 graph LR
-    subgraph WSChatApp["WSChat Native Desktop App"]
+    subgraph WSChatApp["WSChat Native Desktop App (wsbroker-demo)"]
         GUI["WSChatModernFrame<br/>(FlatLaf Swing UI)"]
         STORE["MessageStore<br/>(Observable In-Memory Store)"]
         CTRL["WSChatClient<br/>(Controller & Lifecycle Hooks)"]
@@ -407,10 +400,11 @@ graph LR
 ```
 
 ### Launching the Native GUI Demo
-```bash
-# Run with default wschat.xml configuration
-java -cp target/wsbrokerclient-2.0.0-SNAPSHOT.jar org.objectspace.wsbrokerclient.demo.wschat.WSChat
+```powershell
+# Launch via repository root script:
+.\run-wschat.ps1
 
-# Or supply custom XML configuration path
-java -cp target/wsbrokerclient-2.0.0-SNAPSHOT.jar org.objectspace.wsbrokerclient.demo.wschat.WSChat path/to/wschat.xml
+# Or run from wsbroker-demo module:
+cd wsbroker-demo
+.\run-wschat.ps1
 ```

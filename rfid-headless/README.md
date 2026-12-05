@@ -8,8 +8,8 @@
 
 * **Cross-Platform Operation**: Native distribution packages and run scripts for Windows (x64), Linux (x64), and Raspberry Pi (aarch64).
 * **Targeted FEIG SDK Integration**:
-  * **Windows & Linux (x64)**: Uses `FEIG.ID.SDK.Gen3.Java-v7.1.0` with 64-bit DLLs and shared `.so` libraries.
-  * **Raspberry Pi (aarch64)**: Uses `FEIG.ID.SDK.Gen3.Raspi.aarch64-v7.1.0` with 64-bit ARM Linux `.so` libraries.
+  * **Windows & Linux (x64)**: Supports FEIG SDK Gen3 with 64-bit DLLs and shared `.so` libraries.
+  * **Raspberry Pi (aarch64)**: Supports FEIG SDK Gen3 with 64-bit ARM Linux `.so` libraries.
 * **Headless Autonomous Operation**: Runs out-of-the-box as a CLI tool, batch daemon, or managed `systemd` background service without graphical dependencies.
 * **Continuous Scanning & Time-Based Debouncing**: Continuously queries the reader field and suppresses redundant event bursts using a configurable debounce cooldown window (default: 3000 ms), coupled with an independent Active Tag Presence Cache for intelligent inbound write command routing. See [Cache Architecture Documentation](cache-architecture.md).
 * **Automatic Hardware Discovery & Auto-Reconnect**: Seamlessly re-establishes connection on USB disconnects or power cycles without daemon restarts.
@@ -84,9 +84,9 @@ Build self-contained distribution packages for Windows, Linux, and Raspberry Pi:
 ```
 
 ### Output Packages:
-* **Windows (x64)**: `dist/rfid-headless-2.0.0-SNAPSHOT-windows-x64.zip` (Uses `FEIG.ID.SDK.Gen3.Java-v7.1.0`)
-* **Linux (x64)**: `dist/rfid-headless-2.0.0-SNAPSHOT-linux-x64.tar.gz` and `.zip` (Uses `FEIG.ID.SDK.Gen3.Java-v7.1.0`)
-* **Raspberry Pi (aarch64)**: `dist/rfid-headless-2.0.0-SNAPSHOT-raspi-aarch64.tar.gz` and `.zip` (Uses `FEIG.ID.SDK.Gen3.Raspi.aarch64-v7.1.0`)
+* **Windows (x64)**: `dist/rfid-headless-2.0.0-SNAPSHOT-windows-x64.zip`
+* **Linux (x64)**: `dist/rfid-headless-2.0.0-SNAPSHOT-linux-x64.tar.gz` and `.zip`
+* **Raspberry Pi (aarch64)**: `dist/rfid-headless-2.0.0-SNAPSHOT-raspi-aarch64.tar.gz` and `.zip`
 
 ---
 
@@ -184,12 +184,12 @@ Readers must already be configured for the selected mode unless the optional aut
 
 When automatic configuration is enabled, an explicitly specified mode configuration file must exist and be readable; an invalid path aborts initialization instead of selecting another file. A failed full transfer or reset is reported as an error rather than accepting a partial restore. A failed transfer may already have modified the reader, so verify and restore it before retrying.
 
-**This writes EEPROM and RAM and resets the reader.** The files may contain device-specific and network settings; verify compatibility and retain a backup before enabling it. The buffered reference was exported from the LR2500-A at `10.96.12.18:10001` on 2026-11-13; the export alone does not prove that its Buffered Reader Mode or buffer commands are safe. Follow `rfid-core/FEIG-buffered-gate-verification.md` before operating that gate. Automatic configuration failures stop the corresponding worker before polling.
+**This writes EEPROM and RAM and resets the reader.** The files may contain device-specific and network settings; verify compatibility and retain a backup before enabling it. The buffered reference was exported from the LR2500-A at `10.96.12.18:10001` on 2026-11-13; the export alone does not prove that its Buffered Reader Mode or buffer commands are safe. Follow the gate testing guidelines in `rfid-core/README.md` before operating that gate. Automatic configuration failures stop the corresponding worker before polling.
 
-From a distribution directory, back up a reader with the FEIG native libraries available:
+From an environment with the runtime classpath and FEIG native libraries configured, back up a reader:
 
 ```sh
-java -cp "lib/*" org.objectspace.rfid.feig.saveconfig.SaveConfig backup gate-backup.xml 10.96.12.18:10001
+java -cp "target/*;target/dependency/*" org.objectspace.rfid.feig.saveconfig.SaveConfig backup gate-backup.xml 10.96.12.18:10001
 ```
 
 The target may also be `tcp://host:port`, a USB device ID, or an `inventory.xml` containing a single reader's `device.feig` connection. `restore` instead of `backup` writes the supplied file and resets the reader; use it only after confirming the target and file.

@@ -6,10 +6,10 @@ The **RFID Core** (`rfid-core`) module provides the headless, foundational infra
 
 **Warning: reading the buffer may consume existing tag events.** Run this only with permission and after safeguarding any events needed elsewhere. The test does not explicitly clear, reset, or configure the reader or reset counters. The SDK headers do not establish whether reading acknowledges/removes reader-buffer records, or the command-specific meaning of nonzero statuses; the test reports such statuses as errors rather than assuming an empty buffer. Repeated reads may therefore show duplicates.
 
-The ID LR2500-A must already be in buffered mode, reachable over TCP, and have compatible people-counter peripherals connected. The example host `10.96.12.18` and port `10001` are configurable; verify the actual port. Java, Maven, the SDK JARs in `lib`, and matching native FEIG SDK libraries and their dependencies are required. For Windows x64, the SDK libraries are in `FEIG.ID.SDK.Gen3.Java-v7.1.0\windows.x64\bin`; other platforms must use their matching SDK directory. Set both the native loader path and Java's library path, for example in PowerShell from the repository root:
+The ID LR2500-A must already be in buffered mode, reachable over TCP, and have compatible people-counter peripherals connected. The example host `10.96.12.18` and port `10001` are configurable; verify the actual port. Java, Maven, the installed FEIG SDK Gen3 artifacts in Maven, and matching native FEIG SDK libraries and their dependencies are required. Set both the native loader path and Java's library path to the location of the native FEIG libraries, for example in PowerShell:
 
 ```powershell
-$native = (Resolve-Path '.\FEIG.ID.SDK.Gen3.Java-v7.1.0\windows.x64\bin').Path
+$native = "<path-to-feig-native-binaries>"
 $env:PATH = "$native;$env:PATH"
 mvn '-pl' 'rfid-core' '-Dtest=FeigBufferedGateHardwareTest' '-Dfeig.gate.test.enabled=true' '-Dfeig.gate.test.host=10.96.12.18' '-Dfeig.gate.test.port=10001' '-Dfeig.gate.test.durationMs=10000' '-Dfeig.gate.test.intervalMs=1000' "-Djava.library.path=$native" 'test'
 ```
@@ -46,7 +46,7 @@ graph TD
     end
 
     subgraph NativeSDK["FEIG Gen3 SDK Wrapper"]
-        DLL["Native FEIG Drivers<br/>(lib/native/x64 or aarch64)"]
+        DLL["Native FEIG Drivers<br/>(Windows DLL / Linux .so)"]
         FeigSDK["FeigRFID / ISO15693Feig<br/>(Reader Factory & SDK Adapter)"]
         Reader --> DLL
         DLL --> FeigSDK

@@ -80,17 +80,13 @@ graph TD
 Library-RFID-Tools/
 ├── pom.xml                                  # Root Maven multi-module POM (Java 25)
 ├── readme.md                                # Top-level project documentation
-├── certs/                                   # Local certificates & CA store (gitignored)
-├── lib/                                     # Bundled FEIG SDK Gen3 JARs & native binaries
-│   ├── fedm-java-api-7.1.0.jar              # FEIG Java API (Gen3)
-│   ├── fedm-funit-java-api-1.1.0.jar        # FEIG Functional Unit API
-│   ├── fedm-service-java-api-11.2.1.jar     # FEIG Service API
-│   ├── native/x64/                          # 64-bit Windows FEIG native driver DLLs
-│   ├── native/aarch64/                      # 64-bit Linux / Raspberry Pi FEIG native driver .so
-│   └── ext/                                 # Staged third-party dependency JARs
-├── FEIG.ID.SDK.Gen3.Java-v7.1.0/            # Upstream FEIG Java Gen3 SDK distribution
-├── FEIG.ID.SDK.Gen3.Raspi.aarch64-v7.1.0/   # FEIG Raspberry Pi aarch64 SDK distribution
-├── ID_ISC.SDK.Java.Win-V5.6.3/              # Legacy FEIG SDK reference
+├── mvnw / mvnw.cmd                          # Maven Wrapper scripts
+├── build-rfid-headless-dist.ps1             # Headless distribution build script
+├── run-rfid-headless.ps1 / .sh              # Headless application launcher scripts
+├── run-wschat.ps1                           # WSBroker chat demo launcher script
+├── scripts/                                 # Maintenance and SDK installation scripts
+│   ├── install-feig-sdk.ps1                 # PowerShell script to install/deploy FEIG SDK artifacts
+│   └── install-feig-sdk.sh                  # Shell script to install FEIG SDK artifacts
 │
 ├── rfid-headless/                           # [CORE APPLICATION] Continuous Headless Daemon (Open-LibraryConnect WebSocket)
 ├── rfid-core/                               # [LIBRARY] Shared Core Module (FEIG drivers, ISO 28560, scanning & debouncing)
@@ -112,7 +108,7 @@ The primary core application of the suite: an autonomous, lightweight background
 * **Autonomous Scanning**: Runs without GUI dependencies as a CLI tool or managed `systemd` background service with automatic hardware discovery, continuous scanning, and auto-reconnect.
 * **Intelligent Caching**: Time-based debounce cache to suppress tag repeat bursts, combined with an Active Tag Presence Cache for inbound remote write routing.
 
-### 2. [RFID Core](rfid-core/readme.md) (`rfid-core`) — **Library**
+### 2. [RFID Core](rfid-core/README.md) (`rfid-core`) — **Library**
 The foundational library shared across applications:
 * **FEIG Reader Integration**: `FeigRFID`, `ISO15693Feig`, `ISO15693ReaderFactory` wrapping FEIG SDK Gen3 APIs.
 * **Data Model**: ISO 28560 / Finnish Data Model encoding/decoding (`FinnishDataModel`, `FinnishDataModelOptionalBlock`).
@@ -202,11 +198,14 @@ mvn clean package
 
 ### Running Tests
 
-Execute tests with Maven or via the standalone test runner:
+Execute tests across all modules using Maven:
 
 ```powershell
-# Run the standalone TestRunner across all test suites
-java -cp "rfid-inventory\target\classes;rfid-inventory\target\test-classes;lib\*;lib\ext\*" org.objectspace.rfid.TestRunner
+# Run tests across all modules
+.\mvnw.cmd test
+
+# Run tests for a specific module
+.\mvnw.cmd -pl rfid-core test
 ```
 
 ---
@@ -228,9 +227,9 @@ To build the self-contained distribution packages for Windows, Linux, and Raspbe
 ```
 
 Output artifacts:
-* `dist/rfid-headless-2.0.0-SNAPSHOT-windows-x64.zip` (Uses `FEIG.ID.SDK.Gen3.Java-v7.1.0`)
-* `dist/rfid-headless-2.0.0-SNAPSHOT-linux-x64.tar.gz` and `.zip` (Uses `FEIG.ID.SDK.Gen3.Java-v7.1.0`)
-* `dist/rfid-headless-2.0.0-SNAPSHOT-raspi-aarch64.tar.gz` and `.zip` (Uses `FEIG.ID.SDK.Gen3.Raspi.aarch64-v7.1.0`)
+* `dist/rfid-headless-2.0.0-SNAPSHOT-windows-x64.zip` (Windows x64 bundle)
+* `dist/rfid-headless-2.0.0-SNAPSHOT-linux-x64.tar.gz` and `.zip` (Linux x64 bundle)
+* `dist/rfid-headless-2.0.0-SNAPSHOT-raspi-aarch64.tar.gz` and `.zip` (Raspberry Pi aarch64 bundle)
 
 ### Running RFID Headless
 
@@ -301,7 +300,7 @@ The core libraries (`rfid-core`, `wsbrokerclient`, `certloader`, `minivaultclien
 
 ### 2. FEIG SDK Installation for Maven
 
-The bundled FEIG SDK Gen3 JARs can be installed into your local Maven cache (`~/.m2/repository`) or deployed to an internal Maven registry (Nexus, Artifactory, GitHub Packages):
+The proprietary FEIG SDK Gen3 JARs (provided separately by FEIG under license) can be installed into your local Maven cache (`~/.m2/repository`) or deployed to a private Maven registry (Nexus, Artifactory, GitHub Packages) using the helper scripts in `scripts/`:
 
 ```powershell
 # Local ~/.m2 installation:

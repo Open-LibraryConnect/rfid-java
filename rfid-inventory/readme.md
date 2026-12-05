@@ -16,7 +16,7 @@
   * **Classic SWT**: Native Windows standard interface for low-footprint legacy environments.
   * Configurable via `inventory.xml` (`<ui>modern</ui>` or `<ui>swt</ui>`).
 * **Hardware Integration**:
-  * Direct integration with FEIG RFID readers using the FEIG SDK Gen3 (`v7.1.0`) with 64-bit native driver support (`lib/native/x64/`).
+  * Direct integration with FEIG RFID readers using the FEIG SDK Gen3 (`v7.1.0`) with 64-bit native driver support.
   * Automatic USB reader detection, real-time connection status monitoring, and reader diagnostic logs.
 * **Flexible Data Dispatching & Client TLS**:
   * **Local Processing**: Immediate tag validation and in-memory session logging.
@@ -121,11 +121,9 @@ rfid-inventory/
 ├── build-installer.ps1                  # PowerShell script to build installer & portable bundle
 ├── installer.iss                        # Inno Setup 6 script
 ├── installer-messages.iss               # Multi-language installer strings (English & German)
-├── inventory.xml.template               # Template configuration file
-├── inventory.xml                        # Local configuration file (gitignored)
+├── inventory.toml.template              # Template configuration file
 ├── pom.xml                              # Submodule Maven POM
 ├── readme.md                            # Module documentation
-├── reader_host_mode_config.xml          # Reference host-mode configuration for FEIG MR102
 ├── restore-firmware.ps1                 # PowerShell script to restore reader firmware config
 ├── run-inventory.ps1                    # Application startup script for development
 ├── scripts/                             # Pascal helper scripts for Inno Setup installer
@@ -135,11 +133,10 @@ rfid-inventory/
 └── src/
     ├── main/java/                       # Java application source code
     │   └── org/objectspace/rfid/
-    │       ├── FinnishDataModel.java    # ISO 28560-2 encoder/decoder
-    │       ├── feig/                    # FEIG SDK wrapper & SaveConfig utility
-    │       ├── library/inventory/       # UI (Modern/SWT), callback & data models
-    │       └── webservice/              # REST client, JWT generator & URL builder
-    ├── main/resources/                  # Vector icons & logback configuration
+    │       └── library/inventory/       # UI (Modern/SWT), callback & data models
+    ├── main/resources/                  # Vector icons, reader config XML templates & logback configuration
+    │   ├── reader_buffered_mode_config.xml
+    │   └── reader_host_mode_config.xml
     └── test/java/                       # JUnit 5 test suite & TestRunner
 ```
 
@@ -149,7 +146,7 @@ rfid-inventory/
 
 * **Operating System**: Windows 10 / 11 (x64)
 * **Java Development Kit**: JDK 25 or later (with `JAVA_HOME` configured)
-* **FEIG SDK Gen3**: Bundled under `../lib/` (Java APIs and `lib/native/x64/` DLLs)
+* **FEIG SDK Gen3**: FEIG SDK Gen3 Java APIs and 64-bit native drivers (installed in local Maven repo / configured system path)
 * **Inno Setup 6** (optional): Required only for building the Windows `.exe` setup installer
 
 ---
@@ -266,19 +263,19 @@ Restores an XML parameter file to the reader's EEPROM and RAM.
 .\restore-firmware.ps1
 
 # Restore specific configuration file
-.\restore-firmware.ps1 -InputFile "reader_backup_config-20261009.xml"
+.\restore-firmware.ps1 -InputFile "my_reader_backup.xml"
 
 # Force restore without interactive prompt (for automation / CI)
-.\restore-firmware.ps1 -InputFile "reader_backup_config.xml" -Force -NoPause
+.\restore-firmware.ps1 -InputFile "my_reader_backup.xml" -Force -NoPause
 ```
 
 ---
 
 ## Testing
 
-Run tests through Maven or the standalone test runner:
+Run tests through Maven:
 
 ```powershell
-# Run standalone TestRunner
-java -cp "target\classes;target\test-classes;..\lib\*;..\lib\ext\*" org.objectspace.rfid.TestRunner
+# Run all tests for rfid-inventory
+.\mvnw.cmd -pl rfid-inventory test
 ```
