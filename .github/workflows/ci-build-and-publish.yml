@@ -1,0 +1,84 @@
+name: CI/CD Build & Publish
+
+on:
+  push:
+    branches: [ "main", "master" ]
+    tags: [ "v*" ]
+  pull_request:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  build-and-test:
+    name: Build & Test Suite (Java 25)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Make Scripts Executable
+        run: |
+          chmod +x mvnw
+          chmod +x scripts/*.sh
+
+      - name: Install Bundled FEIG SDK Gen3 to Local Maven Cache
+        run: ./scripts/install-feig-sdk.sh
+
+      - name: Compile & Run Tests
+        run: ./mvnw clean test --batch-mode
+
+  package-and-publish:
+    name: Publish Artifacts & Distributions
+    needs: build-and-test
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Make Scripts Executable
+        run: |
+          chmod +x mvnw
+          chmod +x scripts/*.sh
+
+      - name: Install Bundled FEIG SDK Gen3 to Local Maven Cache
+        run: ./scripts/install-feig-sdk.sh
+
+      - name: Publish Core Libraries to GitHub Packages
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ./mvnw deploy -DskipTests --batch-mode \
+            -DaltDeploymentRepository=github::default::https://maven.pkg.github.com/${{ github.repository }}
+
+      - name: Build Standalone Assemblies (rfid-headless)
+        run: |
+          ./mvnw package -pl rfid-headless -DskipTests --batch-mode
+
+      - name: Upload Release Binaries
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            rfid-headless/target/rfid-headless-*-windows-x64.zip
+            rfid-headless/target/rfid-headless-*-linux-x64.tar.gz
+            rfid-headless/target/rfid-headless-*-raspi-aarch64.tar.gz
+          generate_release_notes: true

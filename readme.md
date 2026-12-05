@@ -95,6 +95,7 @@ Library-RFID-Tools/
 ├── rfid-headless/                           # [CORE APPLICATION] Continuous Headless Daemon (Open-LibraryConnect WebSocket)
 ├── rfid-core/                               # [LIBRARY] Shared Core Module (FEIG drivers, ISO 28560, scanning & debouncing)
 ├── wsbrokerclient/                          # [LIBRARY] WebSocket Client with dynamic mTLS for Open-LibraryConnect / WSBroker
+├── wsbroker-demo/                           # [DEMO APPLICATION] Interactive Swing/FlatLaf GUI chat demo for WSBroker
 ├── certloader/                              # [LIBRARY] Dynamic TLS certificate loading
 ├── minivaultclient/                         # [LIBRARY] MiniVault PKI client
 └── rfid-inventory/                          # [DESKTOP TOOL] Desktop Inventory Scanning Application (Swing/FlatLaf & SWT)
@@ -122,15 +123,18 @@ Asynchronous WebSocket, REST, and NTP client library used to connect to the **Op
 * **WebSocket Pub/Sub & Remote Actions**: Thread-safe event routing, auto-reconnect with exponential backoff, automated ping/pong heartbeats, and typed payload handling.
 * **Dynamic mTLS via `certloader`**: Seamless integration with `CertLoader` for automatic client certificate rotation and CA trust updates.
 * **NTP over WebSocket Time Sync**: RFC 5905 48-byte NTP synchronization over WebSocket with clock offset and round-trip latency calculations.
-* **Native GUI Demo (`WSChat`)**: Complete desktop GUI client demo application with FlatLaf modern UI for channel testing and event inspection.
+* **Pure Library Footprint**: Free of GUI/FlatLaf frameworks and database drivers for zero-overhead embedding in microservices and background daemons.
 
-### 4. Certificate Loader (`certloader`) and MiniVault Client (`minivaultclient`) — **Libraries**
+### 4. [WSBroker Demo](wsbroker-demo/README.md) (`wsbroker-demo`) — **Demo Application**
+Interactive desktop GUI client demo application with FlatLaf modern UI for testing WSBroker channels, message exchanges, and live event monitoring.
+
+### 5. Certificate Loader (`certloader`) and MiniVault Client (`minivaultclient`) — **Libraries**
 Automated dynamic certificate management, token lifecycle management, and zero-downtime hot-reloading for client and server certificates in Java:
 * **MiniVault PKI Integration**: Automatic token renewal (`/auth/token/get`, `/auth/token/create`), certificate issuance (`/cert/create`), and CA synchronization (`/cert/ca/pem`).
 * **Dynamic JSSE Components**: Custom `DynamicKeyManager`, `DynamicTrustManager`, and `DynamicSSLContext` enabling certificate rotation without JVM restarts.
 * **Pluggable Backends**: MiniVault PKI, local file polling (`FILE`), environment variables (`ENV`), and in-memory self-signed generation (`DEV`).
 
-### 5. [RFID Inventory](rfid-inventory/readme.md) (`rfid-inventory`) — **Desktop Application**
+### 6. [RFID Inventory](rfid-inventory/readme.md) (`rfid-inventory`) — **Desktop Application**
 Desktop inventory scanning tool for ISO 15693 RFID tags:
 * **Dual UI**: Modern Swing / FlatLaf interface with Dark/Light theme support, live search, KPI metrics cards, tag inspector, and hex dump analysis, or classic SWT native UI.
 * **Data Logging**: Real-time export to SQL databases (MySQL/MariaDB) or RESTful webservices with HMAC-SHA256 JWT authorization, plus CSV export.
@@ -257,18 +261,73 @@ sudo systemctl start rfid-headless.service
 
 ---
 
-## Quick Start: RFID Inventory (Desktop)
+---
 
-To start the RFID Inventory application directly from the source repository:
+## Reusing Core Libraries in External Projects
 
-```powershell
-cd rfid-inventory
-.\run-inventory.ps1
+The core libraries (`rfid-core`, `wsbrokerclient`, `certloader`, `minivaultclient`) are designed for straightforward reuse across external applications (e.g. self-checkouts, return machines, background microservices, or custom RFID clients).
+
+### 1. Maven Dependency Coordinates
+
+```xml
+<!-- RFID Hardware, ISO 28560 decoder, and Debouncing -->
+<dependency>
+    <groupId>org.objectspace</groupId>
+    <artifactId>rfid-core</artifactId>
+    <version>2.0.0-SNAPSHOT</version>
+</dependency>
+
+<!-- WebSocket Client & Event Dispatcher for Open-LibraryConnect -->
+<dependency>
+    <groupId>org.objectspace</groupId>
+    <artifactId>wsbrokerclient</artifactId>
+    <version>2.0.0-SNAPSHOT</version>
+</dependency>
+
+<!-- Dynamic Zero-Downtime TLS & Certificate Management -->
+<dependency>
+    <groupId>org.objectspace</groupId>
+    <artifactId>certloader</artifactId>
+    <version>2.0.0-SNAPSHOT</version>
+</dependency>
+
+<!-- MiniVault PKI Client -->
+<dependency>
+    <groupId>org.objectspace</groupId>
+    <artifactId>minivaultclient</artifactId>
+    <version>2.0.0-SNAPSHOT</version>
+</dependency>
 ```
 
-To build a standalone Windows setup installer:
+### 2. FEIG SDK Installation for Maven
+
+The bundled FEIG SDK Gen3 JARs can be installed into your local Maven cache (`~/.m2/repository`) or deployed to an internal Maven registry (Nexus, Artifactory, GitHub Packages):
 
 ```powershell
-cd rfid-inventory
-.\build-installer.ps1 -AppVersion "1.0.6"
+# Local ~/.m2 installation:
+.\scripts\install-feig-sdk.ps1
+
+# Remote registry deployment:
+.\scripts\install-feig-sdk.ps1 -RepositoryUrl "https://maven.pkg.github.com/OWNER/REPO" -RepositoryId "github"
 ```
+
+On Linux:
+```bash
+./scripts/install-feig-sdk.sh
+```
+
+### 3. Semantic Versioning & API Stability Policy
+
+The core libraries strictly adhere to **Semantic Versioning 2.0.0** (`MAJOR.MINOR.PATCH`):
+* **`MAJOR` (e.g. `2.0.0` $\rightarrow$ `3.0.0`)**: Incompatible API changes, removals of deprecated methods, or protocol changes.
+* **`MINOR` (e.g. `2.0.0` $\rightarrow$ `2.1.0`)**: Backwards-compatible feature additions (new ISO 28560 fields, new event types, non-breaking reader adapters).
+* **`PATCH` (e.g. `2.0.0` $\rightarrow$ `2.0.1`)**: Backwards-compatible bug fixes and performance improvements.
+
+#### Deprecation Lifecycle:
+Public APIs slated for removal are marked with `@Deprecated(since = "X.Y.Z", forRemoval = true)` and preserved for at least one minor release cycle before deletion.
+
+### 4. CI/CD & Automated Artifact Publishing
+
+The repository includes a GitHub Actions workflow (`.github/workflows/ci-build-and-publish.yml`):
+* **Pull Requests & Commits**: Automated builds and test runs with Java 25.
+* **Release Tags (`v*`)**: Automatically builds, runs tests, and publishes library JARs to GitHub Packages alongside standalone `rfid-headless` distribution bundles (Windows, Linux, Raspi aarch64).

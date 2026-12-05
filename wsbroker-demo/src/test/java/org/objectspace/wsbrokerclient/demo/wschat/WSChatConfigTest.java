@@ -17,7 +17,10 @@ public class WSChatConfigTest {
     void testLoadWSChatXml() throws Exception {
         File xmlFile = new File("wschat.xml");
         if (!xmlFile.exists()) {
-            xmlFile = new File("wsbrokerclient/wschat.xml");
+            xmlFile = new File("wsbroker-demo/wschat.xml");
+        }
+        if (!xmlFile.exists()) {
+            xmlFile = new File("../wsbroker-demo/wschat.xml");
         }
         if (!xmlFile.exists()) {
             xmlFile = new File("../wschat.xml");
@@ -47,7 +50,10 @@ public class WSChatConfigTest {
     void testLoadWSChatToml() throws Exception {
         File tomlFile = new File("wschat.toml");
         if (!tomlFile.exists()) {
-            tomlFile = new File("wsbrokerclient/wschat.toml");
+            tomlFile = new File("wsbroker-demo/wschat.toml");
+        }
+        if (!tomlFile.exists()) {
+            tomlFile = new File("../wsbroker-demo/wschat.toml");
         }
         if (!tomlFile.exists()) {
             tomlFile = new File("../wschat.toml");

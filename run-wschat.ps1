@@ -14,5 +14,5 @@ param(
 $scriptDir = $PSScriptRoot
 if (-not $scriptDir) { $scriptDir = Get-Location }
 
-& "$scriptDir\wsbrokerclient\run-wschat.ps1" -Rebuild:$Rebuild -NoPause:$NoPause -JavaArgs $JavaArgs @AppArgs
+& "$scriptDir\wsbroker-demo\run-wschat.ps1" -Rebuild:$Rebuild -NoPause:$NoPause -JavaArgs $JavaArgs @AppArgs
 exit $LASTEXITCODE
