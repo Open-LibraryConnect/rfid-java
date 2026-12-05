@@ -362,11 +362,8 @@ foreach ($currentTarget in $targetsToBuild) {
     if (Test-Path (Join-Path $moduleRoot "inventory.toml")) {
         Copy-Item (Join-Path $moduleRoot "inventory.toml") (Join-Path $stagingDir "inventory.toml") -Force
     }
-    if (Test-Path (Join-Path $moduleRoot "inventory.xml")) {
-        Copy-Item (Join-Path $moduleRoot "inventory.xml") (Join-Path $stagingDir "inventory.xml") -Force
-    }
-    if (Test-Path (Join-Path $moduleRoot "inventory.xml.template")) {
-        Copy-Item (Join-Path $moduleRoot "inventory.xml.template") (Join-Path $stagingDir "inventory.xml.template") -Force
+    if (Test-Path (Join-Path $moduleRoot "inventory.toml.template")) {
+        Copy-Item (Join-Path $moduleRoot "inventory.toml.template") (Join-Path $stagingDir "inventory.toml.template") -Force
     }
     if (Test-Path (Join-Path $moduleRoot "README.md")) {
         Copy-Item (Join-Path $moduleRoot "README.md") (Join-Path $stagingDir "README.md") -Force
